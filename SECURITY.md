@@ -1,10 +1,10 @@
 # Security policy
 
-Nocturne is a research reference implementation. It hasn't been audited. Don't deploy it to protect real users' data without an independent review of the protocol, the TA and your hardware's TrustZone/pKVM configuration.
+Lunashard is a research reference implementation. It hasn't been audited. Don't deploy it to protect real users' data without an independent review of the protocol, the TA and your hardware's TrustZone/pKVM configuration.
 
 ## Reporting a vulnerability
 
-Please report suspected vulnerabilities privately through GitHub's "Report a vulnerability" (private security advisory) on this repository, rather than in a public issue. Include a description, the affected component (protocol, `python/nocturne/*`, `tee/*`, `vm/*`), and a proof of concept if you have one.
+Please report suspected vulnerabilities privately through GitHub's "Report a vulnerability" (private security advisory) on this repository, rather than in a public issue. Include a description, the affected component (protocol, `python/lunashard/*`, `tee/*`, `vm/*`), and a proof of concept if you have one.
 
 ## Scope and assumptions
 

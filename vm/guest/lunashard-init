@@ -19,7 +19,7 @@ mount -t tmpfs -o nosuid,nodev,noexec,size=64m tmpfs /run
 for i in /sys/class/net/*; do [ "$(basename "$i")" = lo ] || exit 70; done
 
 # Sealed scratch: 256-bit key from the DICE sealing CDI (label "scratch").
-KEY=$(/usr/libexec/nocturne-sealkey scratch)   # prints hex; never written to disk
+KEY=$(/usr/libexec/lunashard-sealkey scratch)   # prints hex; never written to disk
 printf '%s' "$KEY" | xxd -r -p | cryptsetup open --type plain --cipher aes-xts-plain64 \
   --key-size 512 --key-file - /dev/vdc scratch 2>/dev/null \
   || { echo "sealing failed"; exit 71; }
@@ -28,9 +28,9 @@ mount -o nosuid,nodev,noexec /dev/mapper/scratch /scratch
 touch /scratch/.fs
 
 # Drop to an unprivileged user with no new privileges, then run. The trainer
-# installs /etc/nocturne/trainer.seccomp itself once its imports are loaded, so
-# execve is not in the allowlist. (nocturne.guest_main, the networked guest
+# installs /etc/lunashard/trainer.seccomp itself once its imports are loaded, so
+# execve is not in the allowlist. (lunashard.guest_main, the networked guest
 # entry point, is roadmap milestone M2; see docs/ROADMAP.md.)
-exec /usr/bin/setpriv --reuid=nocturne --regid=nocturne --clear-groups --no-new-privs \
-  /usr/bin/python3 -I -m nocturne.guest_main --vsock-cid 2 --vsock-port 7777 --state /scratch \
-  --seccomp /etc/nocturne/trainer.seccomp
+exec /usr/bin/setpriv --reuid=lunashard --regid=lunashard --clear-groups --no-new-privs \
+  /usr/bin/python3 -I -m lunashard.guest_main --vsock-cid 2 --vsock-port 7777 --state /scratch \
+  --seccomp /etc/lunashard/trainer.seccomp

@@ -1,17 +1,17 @@
-# Nocturne: attested, privacy-preserving federated training on idle edge devices
+# Lunashard: attested, privacy-preserving federated training on idle edge devices
 
-*Design whitepaper, v0.1. Copyright (c) 2026 Aniket Ratnakar. All rights reserved. Every equation here is implemented in `python/nocturne/`. The module is named next to each section.*
+*Design whitepaper, v0.1. Copyright (c) 2026 Aniket Ratnakar. All rights reserved. Every equation here is implemented in `python/lunashard/`. The module is named next to each section.*
 
 ---
 
 ## Abstract
 
-Nocturne trains large models on phones and single-board computers while they are idle (charging, screen off, on Wi-Fi, overnight). A small **assimilator** service then combines their updates into the shared model. It's built to be safe in both directions:
+Lunashard trains large models on phones and single-board computers while they are idle (charging, screen off, on Wi-Fi, overnight). A small **assimilator** service then combines their updates into the shared model. It's built to be safe in both directions:
 
 * **The operator learns almost nothing about any individual device.** Updates are combined with dropout-robust secure aggregation, so the server only sees sums of thousands of devices. Each device adds a share of discrete Skellam noise, so every released sum is user-level differentially private. A per-device privacy budget is enforced *inside ARM TrustZone* by a Rényi filter.
 * **A device can't poison the model by modifying its software.** Training runs inside a pKVM-protected virtual machine whose root filesystem is pinned by dm-verity. Every layer from the boot ROM up is measured into a DICE identity chain, and the server only accepts an update that carries guest evidence plus a TrustZone receipt, both bound to the same masked vector. If a device's TEE is physically broken anyway, its influence is capped by a norm-ceiling test and a median over secure-aggregation buckets.
 
-Models are decomposed into a frozen, quantised base plus low-rank adapters. The adapters are split into layer-range shards, and each device trains the one shard that fits its memory and its predicted idle window. For a 1.24B-parameter decoder this means about 1.2 GiB of peak memory and about 1 MiB uploaded per device per round. A 1,500-device simulation of the whole protocol, with real cryptography throughout, reaches 73% test accuracy at (ε = 8, δ = 10⁻⁶) user-level DP, against 75% for non-private FedAvg on the same task. In the same run, devices with tampered software are rejected and devices with broken TEEs are filtered out.
+Models are decomposed into a frozen, quantised base plus low-rank adapters. The adapters are split into layer-range shards, and each device trains the one shard that fits its memory and its predicted idle window. For a 1.24B-parameter decoder this means about 1.2 GiB of peak memory and about 1 MiB uploaded per device per round. A 1,500-device simulation of the whole protocol, with real cryptography throughout, reaches 73.6% test accuracy at (ε = 8, δ = 10⁻⁶) user-level DP, against 75.0% for non-private FedAvg on the same task. In the same run, devices with tampered software are rejected and devices with broken TEEs are filtered out.
 
 ---
 
@@ -51,7 +51,7 @@ Models are decomposed into a frozen, quantised base plus low-rank adapters. The 
 | G6 | Devices are never noticeably used | eligibility predicate, idle-window quantile, thermal duty cycle (§12) |
 | G7 | The whole thing can be inspected and reproduced | published source and reference values, measured releases, deterministic image builds |
 
-**Non-goals.** Nocturne doesn't replace data-centre *pretraining* of the base model. A phone can't run a full forward and backward pass with optimizer state for billions of parameters, and federated optimisation over non-IID data is less sample-efficient than centralised training. What it does replace is the large and growing share of compute spent on **fine-tuning, continual adaptation and personalisation on private data**. That's exactly the data that shouldn't be uploaded in the first place. Nocturne also doesn't defend against a device owner who simply feeds *honest code* misleading data. That's a data-quality problem, and DP plus robust aggregation bound its effect.
+**Non-goals.** Lunashard doesn't replace data-centre *pretraining* of the base model. A phone can't run a full forward and backward pass with optimizer state for billions of parameters, and federated optimisation over non-IID data is less sample-efficient than centralised training. What it does replace is the large and growing share of compute spent on **fine-tuning, continual adaptation and personalisation on private data**. That's exactly the data that shouldn't be uploaded in the first place. Lunashard also doesn't defend against a device owner who simply feeds *honest code* misleading data. That's a data-quality problem, and DP plus robust aggregation bound its effect.
 
 ## 2. System overview
 
@@ -112,7 +112,7 @@ flowchart LR
 
 ### 4.1 Frozen base plus low-rank adapters
 
-For each linear map $W_0\in\mathbb R^{d_\text{out}\times d_\text{in}}$ of the pretrained model, Nocturne learns a low-rank correction (LoRA, Hu et al. 2021):
+For each linear map $W_0\in\mathbb R^{d_\text{out}\times d_\text{in}}$ of the pretrained model, Lunashard learns a low-rank correction (LoRA, Hu et al. 2021):
 
 $$W = W_0 + \tfrac{\alpha}{r} B A,\qquad A\in\mathbb R^{r\times d_\text{in}},\ B\in\mathbb R^{d_\text{out}\times r},\ r\ll \min(d_\text{in},d_\text{out}).$$
 
@@ -144,7 +144,7 @@ Let $x_{uj}\in\{0,1\}$ mean that device $u$ trains shard $j$ this round. Device 
 
 $$\max_x\ \min_j \sum_u x_{uj}\quad\text{s.t.}\quad \sum_j x_{uj}\le 1,\qquad x_{uj}=1\Rightarrow M_j\le m_u\ \wedge\ \Big\lfloor\tfrac{(w_u - t_\text{comm})\phi_u}{F_j}\Big\rfloor \ge \tau_\text{min}.$$
 
-This max-min-coverage problem is an integer program. Nocturne uses the natural greedy: process devices from weakest to strongest, and give each one the feasible shard with the lowest current coverage, breaking ties toward the most expensive shard. Weak devices go first so that strong devices don't use up the cheap top shards, which are the only ones weak devices can take (`partition.assign`, tested in `tests/test_systems.py`).
+This max-min-coverage problem is an integer program. Lunashard uses the natural greedy: process devices from weakest to strongest, and give each one the feasible shard with the lowest current coverage, breaking ties toward the most expensive shard. Weak devices go first so that strong devices don't use up the cheap top shards, which are the only ones weak devices can take (`partition.assign`, tested in `tests/test_systems.py`).
 
 ### 4.4 Optimisation: block-coordinate federated averaging
 
@@ -170,13 +170,13 @@ $$
 \tag{4.5}
 $$
 
-Here $F_0=f(x^0)-f^\star$, $\sigma^2$ is the stochastic-gradient variance, $\zeta^2$ is gradient heterogeneity, $m=\min_j|\mathcal C_j|$, and $\mathcal E_\text{EF}$ is the higher-order error-feedback term (§5). Only the DP term is derived in full here; the others carry the constants of the cited analyses. **Eq. (4.5) is what drives the parameter choices:** with $\sigma_\xi = zC\sqrt{B}/m$ (§7, §8), the DP term scales as $d z^2 C^2 B/m^2$, so the number of contributors per shard-round must grow like $z\sqrt{dB}$. That's why Nocturne uses buckets of thousands and shared rand-k ($d\to k$, §5).
+Here $F_0=f(x^0)-f^\star$, $\sigma^2$ is the stochastic-gradient variance, $\zeta^2$ is gradient heterogeneity, $m=\min_j|\mathcal C_j|$, and $\mathcal E_\text{EF}$ is the higher-order error-feedback term (§5). Only the DP term is derived in full here; the others carry the constants of the cited analyses. **Eq. (4.5) is what drives the parameter choices:** with $\sigma_\xi = zC\sqrt{B}/m$ (§7, §8), the DP term scales as $d z^2 C^2 B/m^2$, so the number of contributors per shard-round must grow like $z\sqrt{dB}$. That's why Lunashard uses buckets of thousands and shared rand-k ($d\to k$, §5).
 
 ## 5. Communication
 
 *Module: `compression.py`, `rotation.py`*
 
-**Shared random-k.** Top-k sparsification gives every device a different support, and secure aggregation needs aligned vectors, because masks make every message dense anyway. Nocturne instead draws one public index set $I_t\subset[d]$ with $|I_t|=k$ per (round, shard) from the round seed. Let $\mathcal S_I\in\{0,1\}^{k\times d}$ select those coordinates. Everyone sends $\mathcal S_{I_t}v$, and SecAgg runs in $\mathbb R^k$. For any fixed $v$,
+**Shared random-k.** Top-k sparsification gives every device a different support, and secure aggregation needs aligned vectors, because masks make every message dense anyway. Lunashard instead draws one public index set $I_t\subset[d]$ with $|I_t|=k$ per (round, shard) from the round seed. Let $\mathcal S_I\in\{0,1\}^{k\times d}$ select those coordinates. Everyone sends $\mathcal S_{I_t}v$, and SecAgg runs in $\mathbb R^k$. For any fixed $v$,
 
 $$\mathbb E_{I}\,\|v - \mathcal S_I^{\top}\mathcal S_I v\|^2 = \Big(1-\frac kd\Big)\|v\|^2,$$
 
@@ -194,7 +194,7 @@ so $\mathcal S_I^{\top}\mathcal S_I$ is a $\delta$-contraction with $\delta = k/
 
 ### 6.1 Protocol
 
-Nocturne uses Bonawitz et al. (2017) with the sparse neighbour graph of SecAgg+ (Bell et al. 2020), attested identities, and a global consistency check. Write $N(u)$ for the neighbours of $u$, $t$ for the Shamir threshold within a neighbourhood, $R=2^b$, and $\mathrm{PRG}$ for ChaCha20 expanded into $\mathbb Z_R^D$.
+Lunashard uses Bonawitz et al. (2017) with the sparse neighbour graph of SecAgg+ (Bell et al. 2020), attested identities, and a global consistency check. Write $N(u)$ for the neighbours of $u$, $t$ for the Shamir threshold within a neighbourhood, $R=2^b$, and $\mathrm{PRG}$ for ChaCha20 expanded into $\mathbb Z_R^D$.
 
 | Round | Message |
 |---|---|
@@ -247,7 +247,7 @@ Honest clients enforce four invariants (`SecAggClient`):
 
 ### 6.5 Choosing the neighbourhood size
 
-With a random $k$-regular graph, an honest client's neighbourhood has $\mathrm{Bin}(k,\gamma)$ corrupt members and $\mathrm{Bin}(k,1-p_\text{drop})$ survivors. Nocturne picks the smallest even $k$, and for it the smallest $t$, such that, with a union bound over $n$ clients,
+With a random $k$-regular graph, an honest client's neighbourhood has $\mathrm{Bin}(k,\gamma)$ corrupt members and $\mathrm{Bin}(k,1-p_\text{drop})$ survivors. Lunashard picks the smallest even $k$, and for it the smallest $t$, such that, with a union bound over $n$ clients,
 
 $$ n\Pr[\mathrm{Bin}(k,\gamma)\ge t]\le\varepsilon_\text{priv},\qquad n\Pr[\mathrm{Bin}(k,1-p_\text{drop})<t]\le\varepsilon_\text{live}. \tag{6.5}$$
 
@@ -261,7 +261,7 @@ With $\gamma=0.05$, $p_\text{drop}=0.15$ and $\varepsilon=10^{-6}$, $k$ goes fro
 
 ### 7.1 Neighbouring relation
 
-Nocturne protects **devices (users), not examples**. Two executions are neighbours if one device's contribution to every round is replaced by the zero vector: the "zero-out" relation, under which the device's noise share is still present. Each round's release to the server is the set of bucket sums. A device is in exactly one bucket of one shard per round, so by parallel composition its per-round cost is that of a single bucket sum.
+Lunashard protects **devices (users), not examples**. Two executions are neighbours if one device's contribution to every round is replaced by the zero vector: the "zero-out" relation, under which the device's noise share is still present. Each round's release to the server is the set of bucket sums. A device is in exactly one bucket of one shard per round, so by parallel composition its per-round cost is that of a single bucket sum.
 
 ### 7.2 Sensitivity after rounding
 
@@ -289,11 +289,11 @@ The first term is exactly the Gaussian RDP $\alpha/(2z^2)$, and the correction i
 
 $$\varepsilon(\delta)=\min_\alpha\Big[\rho(\alpha)+\log\tfrac{\alpha-1}{\alpha}-\tfrac{\log\delta+\log\alpha}{\alpha-1}\Big].$$
 
-**No amplification by sampling.** The Poisson-subsampled Gaussian bound (Mironov et al. 2019) would make each round far cheaper. It assumes, though, that participation is random and independent of everything else. In the wild, devices take part when they're idle and charging, which correlates with people's habits. Nocturne therefore charges the **full, unamplified cost** for every participation. The subsampled bound is in `dp.py` only for what-if planning.
+**No amplification by sampling.** The Poisson-subsampled Gaussian bound (Mironov et al. 2019) would make each round far cheaper. It assumes, though, that participation is random and independent of everything else. In the wild, devices take part when they're idle and charging, which correlates with people's habits. Lunashard therefore charges the **full, unamplified cost** for every participation. The subsampled bound is in `dp.py` only for what-if planning.
 
 ### 7.5 The per-device Rényi filter
 
-Fixed-horizon accounting is awkward here: rounds are adaptive, and each device takes part in an unpredictable subset of them. Nocturne uses **individual accounting with a Rényi filter** (Feldman and Zrnic 2021). Each device's TrustZone TA is provisioned with a fixed order $\alpha^\star$ and budget
+Fixed-horizon accounting is awkward here: rounds are adaptive, and each device takes part in an unpredictable subset of them. Lunashard uses **individual accounting with a Rényi filter** (Feldman and Zrnic 2021). Each device's TrustZone TA is provisioned with a fixed order $\alpha^\star$ and budget
 
 $$B=\varepsilon^\star-\log\tfrac{\alpha^\star-1}{\alpha^\star}+\tfrac{\log\delta+\log\alpha^\star}{\alpha^\star-1},$$
 
@@ -323,7 +323,7 @@ $$\|\mathrm{GM}-\mu\|\le C_a\,r,\qquad C_a=\frac{1-a}{\sqrt{1-2a}}.$$
 
 Each broken device spoils at most one bucket, so a shard-round tolerates fewer than $B/2$ *arbitrary* adversaries. Beyond that, the norm ceiling still caps each one's influence.
 
-**The privacy-robustness trade-off.** The server learns $B$ sums instead of one, so each needs its own noise. The averaged update then carries per-coordinate noise $\sigma_\xi = zC\sqrt{B}/m$ instead of $zC/m$. **Robustness to $\lfloor (B-1)/2\rfloor$ adversaries costs a factor $\sqrt B$ in noise**, which enters (4.5) as a factor $B$. Nocturne defaults to $B=5$.
+**The privacy-robustness trade-off.** The server learns $B$ sums instead of one, so each needs its own noise. The averaged update then carries per-coordinate noise $\sigma_\xi = zC\sqrt{B}/m$ instead of $zC/m$. **Robustness to $\lfloor (B-1)/2\rfloor$ adversaries costs a factor $\sqrt B$ in noise**, which enters (4.5) as a factor $B$. Lunashard defaults to $B=5$.
 
 ## 9. Attestation and the TrustZone ledger
 
@@ -333,7 +333,7 @@ Each broken device spoils at most one bucket, so a shard-round tolerates fewer t
 
 ```
 EL3   TF-A BL31 (secure monitor)                 <- measured by BL2, which ROM measured
-S-EL1 OP-TEE OS  ->  S-EL0 Nocturne ledger TA    <- TA signed; OP-TEE verifies before load
+S-EL1 OP-TEE OS  ->  S-EL0 Lunashard ledger TA    <- TA signed; OP-TEE verifies before load
 EL2   pKVM (protected KVM)                       <- part of the kernel image, verified via AVB (vbmeta)
 EL1   host kernel (deprivileged by pKVM stage-2) <- untrusted
 EL1g  protected VM: pvmfw -> guest kernel (dm-verity root) -> trainer
@@ -366,7 +366,7 @@ The verifier checks the manufacturer endorsement, the revocation list, the chain
 
 ### 9.4 The privacy-ledger TA
 
-The TA (`tee/ta/nocturne_ta.c`, portable core `tee/ledger/ledger.c`) is about 600 lines of C. It holds:
+The TA (`tee/ta/lunashard_ta.c`, portable core `tee/ledger/ledger.c`) is about 600 lines of C. It holds:
 
 * a device ECDSA-P256 key, generated in the TA and never exported;
 * the assimilator's config-verification key, set once at provisioning;
@@ -402,9 +402,9 @@ The space overhead is $1/127\approx0.787\%$, matching the table in `PARAMETERS.m
 
 ### 10.2 Security
 
-In the random-oracle model, an adversary making $q$ hash queries finds a modified block that verifies with probability at most $(q+1)M/2^{256}$, where $M$ is the number of tree nodes. Each node is a second-preimage target. The per-image random salt prevents precomputation shared across images or devices. Integrity therefore reduces to the authenticity of the **root hash**, which Nocturne pins three ways:
+In the random-oracle model, an adversary making $q$ hash queries finds a modified block that verifies with probability at most $(q+1)M/2^{256}$, where $M$ is the number of tree nodes. Each node is a second-preimage target. The per-image random salt prevents precomputation shared across images or devices. Integrity therefore reduces to the authenticity of the **root hash**, which Lunashard pins three ways:
 
-1. The kernel command line carries `dm-mod.create="nocturne-root,,,ro,0 <sectors> verity 1 /dev/vda /dev/vdb 4096 4096 <N> 1 sha256 <root> <salt> 1 panic_on_corruption"` and `root=/dev/dm-0`. Any mismatching block panics the guest. The guest never sees unverified data.
+1. The kernel command line carries `dm-mod.create="lunashard-root,,,ro,0 <sectors> verity 1 /dev/vda /dev/vdb 4096 4096 <N> 1 sha256 <root> <salt> 1 panic_on_corruption"` and `root=/dev/dm-0`. Any mismatching block panics the guest. The guest never sees unverified data.
 2. The command line and root hash are in a signed manifest. The guest-kernel DICE layer measures that manifest as its configuration, so a different root hash means a different attested identity.
 3. Optionally, kernels with `CONFIG_DM_VERITY_VERIFY_ROOTHASH_SIG` can additionally check a PKCS#7 signature on the root hash against the built-in keyring (`root_hash_sig_key_desc`).
 
@@ -484,30 +484,30 @@ The assimilator runs inside an **Arm CCA Realm** (or another confidential VM). B
 | participations per device at (8, 10⁻⁹), z = 4 | 23 | 23 |
 | SecAgg+ neighbours at n = 10⁴ | 40 | 40 |
 
-**End-to-end simulation** (`python -m nocturne.simulate --compare-plain`). 1,500 devices, non-IID (Dirichlet 0.5), 30 rounds, about 30% nightly availability, 8% dropout. Two devices have broken TEEs and send scaled adversarial vectors; two run tampered trainer images. Every cryptographic step is real.
+**End-to-end simulation** (`python -m lunashard.simulate --compare-plain`). 1,500 devices, non-IID (Dirichlet 0.5), 30 rounds, about 30% nightly availability, 8% dropout. Two devices have broken TEEs and send scaled adversarial vectors; two run tampered trainer images. Every cryptographic step is real.
 
-| | Nocturne (secure agg + DP + robust) | Plain FedAvg (no privacy, no defences) |
+| | Lunashard (secure agg + DP + robust) | Plain FedAvg (no privacy, no defences) |
 |---|---|---|
-| final test accuracy | **0.73** | 0.75 |
+| final test accuracy | **0.736** | 0.750 |
 | privacy | (8, 10⁻⁶) user-level, enforced per device by the TA filter | none |
 | tampered images admitted | 0 (every attempt rejected at attestation) | n/a |
-| buckets containing a broken-TEE device | 14 of 14 rejected by the norm ceiling, none accepted | n/a |
+| buckets containing a broken-TEE device | 13 of 13 rejected by the norm ceiling, none accepted | n/a |
 
 ```
 round    acc  contrib attest_fail budget_ref rej_bkts
-    1  0.380      410           0          0        0
-    4  0.566      297           1          0        1
-   10  0.663      393           0          0        0
-   18  0.720      424           1          0        0
-   24  0.725      273           1          0        0
-   28  0.732        0           1          0        2
-   30  0.733       90           1          0        1
-final accuracy 0.733; every device is (8.00, 1e-06)-DP; max budget used 97%
-buckets rejected by the norm-ceiling test: 14; attestation rejections: 19
+    1  0.408      410           0          0        0
+    4  0.516      297           1          0        1
+   10  0.652      394           0          0        0
+   18  0.704      318           1          0        1
+   24  0.727      151           0          0        1
+   28  0.731      195           0          0        0
+   30  0.736      190           0          0        0
+final accuracy 0.736; every device is (8.00, 1e-06)-DP; max budget used 97%
+buckets rejected by the norm-ceiling test: 13; attestation rejections: 16
 reference non-private FedAvg accuracy: 0.750
 ```
 
-Two effects are visible late in the run. First, contributors fall as device budgets run out (the Rényi filter at work), which is why a real deployment needs a population much larger than one round's cohort. Second, as cohorts shrink, shards fall back to one or two buckets. In round 28, every bucket that completed contained a broken-TEE device and was rejected, so the model simply didn't move that round. That's the $B/2$ limit of §8.3 in miniature, and it's why production sizing keeps $B\ge5$.
+Two effects are visible late in the run. First, contributors fall as device budgets run out (the Rényi filter at work), which is why a real deployment needs a population much larger than one round's cohort. Second, as cohorts shrink, shards fall back to one or two buckets, so a single rejected bucket removes a large share of a round's contributors: round 24 kept only 151. If every bucket of a shard contains a broken-TEE device, that shard doesn't move at all that round. That's the $B/2$ limit of §8.3 in miniature, and it's why production sizing keeps $B\ge5$.
 
 ## 15. Security analysis summary
 

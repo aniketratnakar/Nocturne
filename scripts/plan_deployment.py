@@ -15,11 +15,11 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "python"))
 
-from nocturne import dp, partition as pt, scheduler as sch  # noqa: E402
-from nocturne.fixedpoint import choose_scale  # noqa: E402
-from nocturne.rotation import padded_dim  # noqa: E402
-from nocturne.secagg import consistency_threshold  # noqa: E402
-from nocturne.verity import tree_overhead  # noqa: E402
+from lunashard import dp, partition as pt, scheduler as sch  # noqa: E402
+from lunashard.fixedpoint import choose_scale  # noqa: E402
+from lunashard.rotation import padded_dim  # noqa: E402
+from lunashard.secagg import consistency_threshold  # noqa: E402
+from lunashard.verity import tree_overhead  # noqa: E402
 
 GiB = pt.GiB
 EFF_FLOPS = 0.5e12      # sustained bf16 FLOP/s inside the VM on a recent phone GPU/NPU, after throttling

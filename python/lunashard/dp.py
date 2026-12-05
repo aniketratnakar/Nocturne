@@ -70,7 +70,7 @@ def subsampled_gaussian_rdp(alpha: int, q: float, z: float) -> float:
 
     Only valid if participation is genuinely Poisson-sampled *independently of
     the data and of the device's availability pattern*. Device availability in
-    the wild is not, so Nocturne's default accounting does NOT use this
+    the wild is not, so Lunashard's default accounting does NOT use this
     (see whitepaper §7.4); it is provided for what-if planning.
     """
     if q == 0:

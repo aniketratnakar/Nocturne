@@ -32,7 +32,7 @@ from .tz_ledger import LedgerTA
 
 
 def update_payload(round_id: bytes, shard_id: int, uid: int, y: np.ndarray) -> bytes:
-    return b"nocturne/update|" + round_id + shard_id.to_bytes(4, "little") + uid.to_bytes(4, "little") + y.tobytes()
+    return b"lunashard/update|" + round_id + shard_id.to_bytes(4, "little") + uid.to_bytes(4, "little") + y.tobytes()
 
 
 def rotation_seed(round_id: bytes, shard_id: int) -> bytes:

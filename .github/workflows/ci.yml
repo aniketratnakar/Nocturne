@@ -28,7 +28,7 @@ jobs:
       - name: Docs are up to date with the planner
         run: make plan-check
       - name: Quick end-to-end simulation
-        run: PYTHONPATH=python python -m nocturne.simulate --quick
+        run: PYTHONPATH=python python -m lunashard.simulate --quick
 
   c:
     runs-on: ubuntu-latest
@@ -47,4 +47,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck vm/build_guest_image.sh vm/crosvm/run_trainer_pvm.sh vm/guest/nocturne-init
+        run: shellcheck vm/build_guest_image.sh vm/crosvm/run_trainer_pvm.sh vm/guest/lunashard-init

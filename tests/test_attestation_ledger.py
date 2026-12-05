@@ -6,9 +6,9 @@ import subprocess
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from nocturne import attestation as at
-from nocturne import tz_ledger as tl
-from nocturne.secagg import Identity
+from lunashard import attestation as at
+from lunashard import tz_ledger as tl
+from lunashard.secagg import Identity
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
@@ -16,7 +16,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 @pytest.fixture(scope="module")
 def world():
     mfr = at.Manufacturer()
-    comps = at.nocturne_boot_chain()
+    comps = at.lunashard_boot_chain()
     return mfr, comps, at.Verifier([mfr.pk], at.reference_for(comps))
 
 
@@ -32,7 +32,7 @@ def test_keys_are_deterministic_per_device_and_code(world):
     uds = os.urandom(32)
     a = at.DiceDevice(uds, mfr, comps)
     b = at.DiceDevice(uds, mfr, comps)
-    c = at.DiceDevice(uds, mfr, at.nocturne_boot_chain(tamper="pkvm"))
+    c = at.DiceDevice(uds, mfr, at.lunashard_boot_chain(tamper="pkvm"))
     assert a.chain.leaf_pk == b.chain.leaf_pk
     assert a.chain.leaf_pk != c.chain.leaf_pk
     assert a.sealing_key(b"x") == b.sealing_key(b"x")
@@ -42,17 +42,17 @@ def test_sealing_survives_signed_update_but_not_foreign_code(world):
     mfr, comps, _ = world
     uds = os.urandom(32)
     base = at.DiceDevice(uds, mfr, comps)
-    upd = at.DiceDevice(uds, mfr, at.nocturne_boot_chain(trainer_code=b"nocturne-trainer v0.2"))
-    foreign = [at.Component(c.name, c.code, c.config, b"attacker" if c.name == "nocturne-trainer" else c.authority)
+    upd = at.DiceDevice(uds, mfr, at.lunashard_boot_chain(trainer_code=b"lunashard-trainer v0.2"))
+    foreign = [at.Component(c.name, c.code, c.config, b"attacker" if c.name == "lunashard-trainer" else c.authority)
                for c in comps]
     assert base.sealing_key(b"s") == upd.sealing_key(b"s")
     assert base.sealing_key(b"s") != at.DiceDevice(uds, mfr, foreign).sealing_key(b"s")
 
 
-@pytest.mark.parametrize("layer", ["tf-a-bl2", "bl31+optee", "pkvm", "pvmfw", "guest-kernel", "nocturne-trainer"])
+@pytest.mark.parametrize("layer", ["tf-a-bl2", "bl31+optee", "pkvm", "pvmfw", "guest-kernel", "lunashard-trainer"])
 def test_tampered_layer_rejected(world, layer):
     mfr, comps, ver = world
-    dev = at.DiceDevice(os.urandom(32), mfr, at.nocturne_boot_chain(tamper=layer))
+    dev = at.DiceDevice(os.urandom(32), mfr, at.lunashard_boot_chain(tamper=layer))
     with pytest.raises(at.AttestationError):
         ver.verify_chain(dev.chain)
 

@@ -1,7 +1,7 @@
 """Byzantine robustness that coexists with secure aggregation  (§8).
 
 Secure aggregation hides individual updates, so per-client defences (Krum,
-trimmed mean over clients) are impossible. Nocturne instead:
+trimmed mean over clients) are impossible. Lunashard instead:
 
 1. Splits a shard's cohort into B buckets (public random assignment) and runs
    one SecAgg instance per bucket; the server sees only B bucket sums.

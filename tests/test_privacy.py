@@ -3,8 +3,8 @@ import math
 import numpy as np
 import pytest
 
-from nocturne import dp
-from nocturne.compression import ErrorFeedback, shared_rand_k
+from lunashard import dp
+from lunashard.compression import ErrorFeedback, shared_rand_k
 
 
 def test_clip():

@@ -120,7 +120,7 @@ def choose_scale(
 
     Worst case over a cohort of at most ``n_max`` contributors, each adding
     noise of variance mu / t_min, where ``t_min`` is the number of contributors
-    the noise is calibrated for (in Nocturne: minimum survivors minus the
+    the noise is calibrated for (in Lunashard: minimum survivors minus the
     colluders that might add none). More contributors only add noise:
 
         n s B_inf + n + k * z * (s C + sqrt(D)) * sqrt(n / t)  <  2^{b-1}

@@ -5,10 +5,10 @@ TEEC_EXPORT ?= /usr
 CFLAGS  += -O2 -std=c11 -Wall -Wextra -I$(TEEC_EXPORT)/include
 LDFLAGS += -L$(TEEC_EXPORT)/lib -lteec
 
-nocturne-ledger: nocturne_ledger_client.c ../ledger/ledger.c
+lunashard-ledger: lunashard_ledger_client.c ../ledger/ledger.c
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -o $@ $^ $(LDFLAGS)
 
 clean:
-	rm -f nocturne-ledger
+	rm -f lunashard-ledger
 
 .PHONY: clean

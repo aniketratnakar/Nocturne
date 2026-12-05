@@ -19,9 +19,9 @@
 
 ## Milestones
 
-**M1: OP-TEE in CI.** Build the TA and `nocturne-ledger` against OP-TEE's QEMU-armv8 target in a container, and run provision/charge/replay/budget tests under QEMU with the REE-FS storage backend.
+**M1: OP-TEE in CI.** Build the TA and `lunashard-ledger` against OP-TEE's QEMU-armv8 target in a container, and run provision/charge/replay/budget tests under QEMU with the REE-FS storage backend.
 
-**M2: networked transport.** `nocturne.guest_main` (guest side, vsock), a host relay daemon (vsock ↔ TLS ↔ libteec), and an assimilator RPC service. Wire format: CBOR + COSE, matching the Android DICE chain encoding.
+**M2: networked transport.** `lunashard.guest_main` (guest side, vsock), a host relay daemon (vsock ↔ TLS ↔ libteec), and an assimilator RPC service. Wire format: CBOR + COSE, matching the Android DICE chain encoding.
 
 **M3: real training kernels.** Replace the NumPy toy model with a quantised transformer runtime inside the guest (for example a llama.cpp-style backend with LoRA backward), with GPU/NPU passthrough where pKVM allows it.
 

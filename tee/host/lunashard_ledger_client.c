@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 // Copyright (c) 2026 Aniket Ratnakar. All rights reserved.
 /*
- * Normal-world client for the Nocturne ledger TA (links against libteec).
+ * Normal-world client for the Lunashard ledger TA (links against libteec).
  *
- * The host OS is untrusted in Nocturne's threat model: this program only
+ * The host OS is untrusted in Lunashard's threat model: this program only
  * relays bytes. It cannot forge a receipt (no access to the TA key), cannot
  * replay one (round_seq is checked inside the TA), and cannot make the TA
  * charge an unsigned config. The worst it can do is deny service.
  *
- *   nocturne-ledger provision <server_pub.bin> <order_index> <budget_micro> <out_devpub.bin>
- *   nocturne-ledger pubkey    <out_devpub.bin>
- *   nocturne-ledger charge    <cfg.bin> <cfg.sig> <update.sha256> <out_receipt.bin>
- *   nocturne-ledger status
+ *   lunashard-ledger provision <server_pub.bin> <order_index> <budget_micro> <out_devpub.bin>
+ *   lunashard-ledger pubkey    <out_devpub.bin>
+ *   lunashard-ledger charge    <cfg.bin> <cfg.sig> <update.sha256> <out_receipt.bin>
+ *   lunashard-ledger status
  *
  * In a deployment, the trainer guest VM sends CHARGE requests over virtio-vsock
  * to a small daemon that calls charge_once() below; see vm/README.md.
@@ -24,7 +24,7 @@
 #include <tee_client_api.h>
 
 #include "../ledger/ledger.h"
-#include "../ta/include/nocturne_ta.h"
+#include "../ta/include/lunashard_ta.h"
 
 static size_t read_file(const char *path, uint8_t *buf, size_t cap)
 {
@@ -54,7 +54,7 @@ struct conn {
 
 static void open_ta(struct conn *c)
 {
-	TEEC_UUID uuid = NOCTURNE_TA_UUID;
+	TEEC_UUID uuid = LUNASHARD_TA_UUID;
 	uint32_t origin;
 	TEEC_Result r = TEEC_InitializeContext(NULL, &c->ctx);
 
@@ -78,8 +78,8 @@ static TEEC_Result invoke(struct conn *c, uint32_t cmd, TEEC_Operation *op)
 	return TEEC_InvokeCommand(&c->sess, cmd, op, &origin);
 }
 
-static int charge_once(struct conn *c, const uint8_t cfg[NOCT_CFG_SIZE], const uint8_t sig[NOCT_SIG_SIZE],
-		       const uint8_t hash[NOCT_HASH_SIZE], uint8_t out[NOCT_RCPT_SIZE + NOCT_SIG_SIZE])
+static int charge_once(struct conn *c, const uint8_t cfg[LUNA_CFG_SIZE], const uint8_t sig[LUNA_SIG_SIZE],
+		       const uint8_t hash[LUNA_HASH_SIZE], uint8_t out[LUNA_RCPT_SIZE + LUNA_SIG_SIZE])
 {
 	TEEC_Operation op;
 
@@ -87,14 +87,14 @@ static int charge_once(struct conn *c, const uint8_t cfg[NOCT_CFG_SIZE], const u
 	op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_INPUT, TEEC_MEMREF_TEMP_INPUT,
 					 TEEC_MEMREF_TEMP_INPUT, TEEC_MEMREF_TEMP_OUTPUT);
 	op.params[0].tmpref.buffer = (void *)cfg;
-	op.params[0].tmpref.size = NOCT_CFG_SIZE;
+	op.params[0].tmpref.size = LUNA_CFG_SIZE;
 	op.params[1].tmpref.buffer = (void *)sig;
-	op.params[1].tmpref.size = NOCT_SIG_SIZE;
+	op.params[1].tmpref.size = LUNA_SIG_SIZE;
 	op.params[2].tmpref.buffer = (void *)hash;
-	op.params[2].tmpref.size = NOCT_HASH_SIZE;
+	op.params[2].tmpref.size = LUNA_HASH_SIZE;
 	op.params[3].tmpref.buffer = out;
-	op.params[3].tmpref.size = NOCT_RCPT_SIZE + NOCT_SIG_SIZE;
-	return (int)invoke(c, NOCT_CMD_CHARGE, &op);
+	op.params[3].tmpref.size = LUNA_RCPT_SIZE + LUNA_SIG_SIZE;
+	return (int)invoke(c, LUNA_CMD_CHARGE, &op);
 }
 
 int main(int argc, char **argv)
@@ -114,52 +114,52 @@ int main(int argc, char **argv)
 		uint8_t le[8];
 		int i;
 
-		if (read_file(argv[2], a, sizeof(a)) != NOCT_PUBKEY_SIZE)
+		if (read_file(argv[2], a, sizeof(a)) != LUNA_PUBKEY_SIZE)
 			errx(1, "server pubkey must be 64 bytes (X||Y)");
 		for (i = 0; i < 8; i++)
 			le[i] = (uint8_t)(budget >> (8 * i));
 		op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_INPUT, TEEC_VALUE_INPUT,
 						 TEEC_MEMREF_TEMP_INPUT, TEEC_MEMREF_TEMP_OUTPUT);
 		op.params[0].tmpref.buffer = a;
-		op.params[0].tmpref.size = NOCT_PUBKEY_SIZE;
+		op.params[0].tmpref.size = LUNA_PUBKEY_SIZE;
 		op.params[1].value.a = (uint32_t)strtoul(argv[3], NULL, 10);
 		op.params[2].tmpref.buffer = le;
 		op.params[2].tmpref.size = 8;
 		op.params[3].tmpref.buffer = out;
-		op.params[3].tmpref.size = NOCT_PUBKEY_SIZE;
-		r = invoke(&c, NOCT_CMD_PROVISION, &op);
+		op.params[3].tmpref.size = LUNA_PUBKEY_SIZE;
+		r = invoke(&c, LUNA_CMD_PROVISION, &op);
 		if (r != TEEC_SUCCESS)
 			errx(1, "provision failed: 0x%x", r);
-		write_file(argv[5], out, NOCT_PUBKEY_SIZE);
+		write_file(argv[5], out, LUNA_PUBKEY_SIZE);
 	} else if (!strcmp(argv[1], "pubkey") && argc == 3) {
 		op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_OUTPUT, TEEC_NONE, TEEC_NONE, TEEC_NONE);
 		op.params[0].tmpref.buffer = out;
-		op.params[0].tmpref.size = NOCT_PUBKEY_SIZE;
-		r = invoke(&c, NOCT_CMD_GET_PUBKEY, &op);
+		op.params[0].tmpref.size = LUNA_PUBKEY_SIZE;
+		r = invoke(&c, LUNA_CMD_GET_PUBKEY, &op);
 		if (r != TEEC_SUCCESS)
 			errx(1, "pubkey failed: 0x%x", r);
-		write_file(argv[2], out, NOCT_PUBKEY_SIZE);
+		write_file(argv[2], out, LUNA_PUBKEY_SIZE);
 	} else if (!strcmp(argv[1], "charge") && argc == 6) {
-		if (read_file(argv[2], a, sizeof(a)) != NOCT_CFG_SIZE ||
-		    read_file(argv[3], b, sizeof(b)) != NOCT_SIG_SIZE ||
-		    read_file(argv[4], h, sizeof(h)) != NOCT_HASH_SIZE)
+		if (read_file(argv[2], a, sizeof(a)) != LUNA_CFG_SIZE ||
+		    read_file(argv[3], b, sizeof(b)) != LUNA_SIG_SIZE ||
+		    read_file(argv[4], h, sizeof(h)) != LUNA_HASH_SIZE)
 			errx(1, "bad input sizes");
 		r = (TEEC_Result)charge_once(&c, a, b, h, out);
 		if (r == TEEC_ERROR_OVERFLOW)
 			errx(3, "privacy budget exhausted; device must stop contributing");
 		if (r != TEEC_SUCCESS)
 			errx(1, "charge refused: 0x%x", r);
-		write_file(argv[5], out, NOCT_RCPT_SIZE + NOCT_SIG_SIZE);
+		write_file(argv[5], out, LUNA_RCPT_SIZE + LUNA_SIG_SIZE);
 	} else if (!strcmp(argv[1], "status") && argc == 2) {
-		noct_ledger_state st;
+		luna_ledger_state st;
 
 		op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_OUTPUT, TEEC_NONE, TEEC_NONE, TEEC_NONE);
 		op.params[0].tmpref.buffer = out;
-		op.params[0].tmpref.size = NOCT_STATE_SIZE;
-		r = invoke(&c, NOCT_CMD_STATUS, &op);
-		if (r != TEEC_SUCCESS || noct_state_decode(out, NOCT_STATE_SIZE, &st) != NOCT_OK)
+		op.params[0].tmpref.size = LUNA_STATE_SIZE;
+		r = invoke(&c, LUNA_CMD_STATUS, &op);
+		if (r != TEEC_SUCCESS || luna_state_decode(out, LUNA_STATE_SIZE, &st) != LUNA_OK)
 			errx(1, "status failed: 0x%x", r);
-		printf("order alpha*=%u  budget=%.6f  spent=%.6f  last_seq=%llu\n", noct_orders[st.order_index],
+		printf("order alpha*=%u  budget=%.6f  spent=%.6f  last_seq=%llu\n", luna_orders[st.order_index],
 		       st.budget_micro / 1e6, st.spent_micro[st.order_index] / 1e6, (unsigned long long)st.last_seq);
 	} else {
 		errx(2, "bad arguments");

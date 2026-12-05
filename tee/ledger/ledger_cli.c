@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Aniket Ratnakar. All rights reserved.
 /*
  * Host-side driver used by the Python test-suite to check that the C ledger and
- * python/nocturne/tz_ledger.py agree byte for byte.
+ * python/lunashard/tz_ledger.py agree byte for byte.
  *
  *   ledger_cli <order_index> <budget_micro> <update_hash_hex> <cfg_hex> [<cfg_hex> ...]
  *
@@ -31,30 +31,30 @@ static int unhex(const char *s, uint8_t *out, size_t n)
 
 int main(int argc, char **argv)
 {
-	noct_ledger_state st;
-	noct_round_cfg cfg;
-	uint8_t h[32], buf[NOCT_CFG_SIZE], rc[NOCT_RCPT_SIZE];
+	luna_ledger_state st;
+	luna_round_cfg cfg;
+	uint8_t h[32], buf[LUNA_CFG_SIZE], rc[LUNA_RCPT_SIZE];
 	int i;
 	size_t k;
-	noct_status s;
+	luna_status s;
 
 	if (argc < 5)
 		return 2;
-	if (noct_ledger_init(&st, (uint32_t)strtoul(argv[1], NULL, 10), strtoull(argv[2], NULL, 10)) != NOCT_OK)
+	if (luna_ledger_init(&st, (uint32_t)strtoul(argv[1], NULL, 10), strtoull(argv[2], NULL, 10)) != LUNA_OK)
 		return 3;
 	if (unhex(argv[3], h, sizeof(h)))
 		return 4;
 	for (i = 4; i < argc; i++) {
-		if (unhex(argv[i], buf, sizeof(buf)) || noct_cfg_parse(buf, sizeof(buf), &cfg) != NOCT_OK) {
-			printf("ERR %d\n", NOCT_ERR_FORMAT);
+		if (unhex(argv[i], buf, sizeof(buf)) || luna_cfg_parse(buf, sizeof(buf), &cfg) != LUNA_OK) {
+			printf("ERR %d\n", LUNA_ERR_FORMAT);
 			continue;
 		}
-		s = noct_ledger_commit(&st, &cfg);
-		if (s != NOCT_OK) {
+		s = luna_ledger_commit(&st, &cfg);
+		if (s != LUNA_OK) {
 			printf("ERR %d\n", s);
 			continue;
 		}
-		noct_receipt_encode(&st, &cfg, h, rc);
+		luna_receipt_encode(&st, &cfg, h, rc);
 		printf("OK ");
 		for (k = 0; k < sizeof(rc); k++)
 			printf("%02x", rc[k]);

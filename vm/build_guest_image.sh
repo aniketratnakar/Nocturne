@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-Proprietary
 # Copyright (c) 2026 Aniket Ratnakar. All rights reserved.
 #
-# Build the Nocturne trainer guest: a read-only ext4 root filesystem protected by
+# Build the Lunashard trainer guest: a read-only ext4 root filesystem protected by
 # dm-verity, a signed manifest binding the verity root hash, and the kernel
 # command line that makes the guest kernel refuse to run anything else.
 #
@@ -32,8 +32,8 @@ mkdir -p "$OUT"
 echo "[1/5] creating ext4 image (${SIZE_MB} MiB)"
 truncate -s "${SIZE_MB}M" "$OUT/rootfs.img"
 # -E root_owner, no journal (read-only fs), deterministic UUID/hash seed for reproducibility
-mkfs.ext4 -q -F -b 4096 -O ^has_journal -E root_owner=0:0,hash_seed=6e6f6374-7572-6e65-0000-000000000001 \
-  -U 6e6f6374-7572-6e65-0000-000000000000 -d "$ROOTFS_DIR" "$OUT/rootfs.img"
+mkfs.ext4 -q -F -b 4096 -O ^has_journal -E root_owner=0:0,hash_seed=6c756e61-7368-6172-6400-000000000001 \
+  -U 6c756e61-7368-6172-6400-000000000000 -d "$ROOTFS_DIR" "$OUT/rootfs.img"
 
 SALT=${SALT:-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}
 echo "[2/5] building dm-verity tree (salt $SALT)"
@@ -43,7 +43,7 @@ if command -v veritysetup >/dev/null; then
   ROOT_HASH=$(awk '/Root hash:/{print $3}' "$OUT/veritysetup.log")
 else
   echo "      veritysetup not found; using the bundled Python implementation"
-  PYTHONPATH="$HERE/../python" python3 -m nocturne.verity_cli format "$OUT/rootfs.img" "$OUT/rootfs.hash" \
+  PYTHONPATH="$HERE/../python" python3 -m lunashard.verity_cli format "$OUT/rootfs.img" "$OUT/rootfs.hash" \
     --salt "$SALT" > "$OUT/veritysetup.log"
   ROOT_HASH=$(awk '/Root hash:/{print $3}' "$OUT/veritysetup.log")
 fi
@@ -60,7 +60,7 @@ DATA_BLOCKS=$DATA_BLOCKS
 TABLE="$TABLE"
 EOF
 # dm-mod.create = "<name>,<uuid>,<minor>,<flags>,<table>"   (Documentation/admin-guide/device-mapper/dm-init.rst)
-CMDLINE="console=hvc0 panic=-1 ro dm-mod.waitfor=/dev/vda,/dev/vdb dm-mod.create=\"nocturne-root,,,ro,$TABLE\" root=/dev/dm-0 rootfstype=ext4 init=/sbin/nocturne-init lockdown=confidentiality module.sig_enforce=1"
+CMDLINE="console=hvc0 panic=-1 ro dm-mod.waitfor=/dev/vda,/dev/vdb dm-mod.create=\"lunashard-root,,,ro,$TABLE\" root=/dev/dm-0 rootfstype=ext4 init=/sbin/lunashard-init lockdown=confidentiality module.sig_enforce=1"
 printf '%s\n' "$CMDLINE" > "$OUT/cmdline.txt"
 
 echo "[4/5] writing manifest"
@@ -68,7 +68,7 @@ KSHA=null
 if [ -n "$KERNEL" ]; then KSHA="\"$(sha256sum "$KERNEL" | cut -d' ' -f1)\""; fi
 cat > "$OUT/manifest.json" <<EOF
 {
-  "format": "nocturne-guest-manifest/v1",
+  "format": "lunashard-guest-manifest/v1",
   "root_hash": "$ROOT_HASH",
   "salt": "$SALT",
   "data_blocks": $DATA_BLOCKS,

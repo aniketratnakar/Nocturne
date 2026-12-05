@@ -2,8 +2,8 @@
 /* Copyright (c) 2026 Aniket Ratnakar. All rights reserved. */
 /*
  * Minimal GlobalPlatform TEE Internal Core API (v1.3) declarations, used ONLY
- * so CI can type-check nocturne_ta.c without an OP-TEE tree:
- *     cc -fsyntax-only -Itee/stubs -Itee/ta/include -Itee/ledger tee/ta/nocturne_ta.c
+ * so CI can type-check lunashard_ta.c without an OP-TEE tree:
+ *     cc -fsyntax-only -Itee/stubs -Itee/ta/include -Itee/ledger tee/ta/lunashard_ta.c
  * Real builds use the headers from the OP-TEE TA dev kit.
  */
 #ifndef STUB_TEE_INTERNAL_API_H

@@ -1,7 +1,7 @@
 """Python twin of the TrustZone *privacy ledger* trusted application  (§9.4).
 
 The C implementation lives in ``tee/ledger/ledger.c`` (pure logic, unit-tested
-on the host) and ``tee/ta/nocturne_ta.c`` (OP-TEE glue: secure storage,
+on the host) and ``tee/ta/lunashard_ta.c`` (OP-TEE glue: secure storage,
 ECDSA-P256). Both use the byte formats defined here, so the Python server can
 verify receipts produced by a real TA.
 
@@ -22,9 +22,9 @@ compromised:
 
 Wire formats (little-endian):
 
-  RoundConfig (224 B): "NOCTRCFG" | u32 version=1 | u32 n_orders=17 | u64 round_seq
+  RoundConfig (224 B): "LUNARCFG" | u32 version=1 | u32 n_orders=17 | u64 round_seq
                        | 32B round_id | 32B model_hash | 17 x u64 cost_micro
-  Receipt     (104 B): "NOCTRCPT" | u64 round_seq | 32B round_id | 32B update_hash
+  Receipt     (104 B): "LUNARCPT" | u64 round_seq | 32B round_id | 32B update_hash
                        | u64 spent_micro[alpha*] | u64 budget_micro | u32 order_idx | u32 0
   Signatures: ECDSA-P256 over SHA-256, raw r||s (64 B) as in GlobalPlatform.
 """
@@ -44,8 +44,8 @@ from cryptography.hazmat.primitives.asymmetric.utils import (Prehashed, decode_d
 from .dp import ORDERS
 
 MICRO = 1_000_000
-CFG_MAGIC = b"NOCTRCFG"
-RCPT_MAGIC = b"NOCTRCPT"
+CFG_MAGIC = b"LUNARCFG"
+RCPT_MAGIC = b"LUNARCPT"
 N_ORDERS = len(ORDERS)
 _CFG_FMT = "<8sIIQ32s32s" + "Q" * N_ORDERS
 _RCPT_FMT = "<8sQ32s32sQQII"

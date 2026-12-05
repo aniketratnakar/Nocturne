@@ -1,7 +1,7 @@
 """Command-line dm-verity tool (a dependency-free subset of ``veritysetup``).
 
-    python -m nocturne.verity_cli format <data.img> <hash.img> [--salt HEX] [--uuid UUID]
-    python -m nocturne.verity_cli verify <data.img> <hash.img> <root_hex>
+    python -m lunashard.verity_cli format <data.img> <hash.img> [--salt HEX] [--uuid UUID]
+    python -m lunashard.verity_cli verify <data.img> <hash.img> <root_hex>
 
 ``format`` writes a veritysetup-compatible hash device (superblock + tree) and
 prints the root hash, salt and the dm table line. Used by vm/build_guest_image.sh

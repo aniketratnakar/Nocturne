@@ -1,10 +1,10 @@
 """Layered device identity (DICE) and remote attestation  (whitepaper §9).
 
-Boot chain on a Nocturne client (Armv8-A/Armv9-A phone or SBC):
+Boot chain on a Lunashard client (Armv8-A/Armv9-A phone or SBC):
 
     BootROM --(UDS)--> TF-A BL2 --> BL31 (EL3 monitor) + OP-TEE (S-EL1)
             --> host bootloader --> pKVM hypervisor (EL2) --> pvmfw
-            --> guest kernel + dm-verity root hash --> nocturne-trainer
+            --> guest kernel + dm-verity root hash --> lunashard-trainer
 
 Each layer L measures layer L+1 *before* handing over control and derives
 
@@ -98,7 +98,7 @@ class DiceCert:
 
     def tbs(self) -> bytes:
         name = self.component.encode()
-        return (b"nocturne/dice-cert/v1|" + self.issuer_pk + self.subject_pk + struct.pack(">H", len(name)) + name
+        return (b"lunashard/dice-cert/v1|" + self.issuer_pk + self.subject_pk + struct.pack(">H", len(name)) + name
                 + self.measurement + self.config_hash + self.authority_hash + bytes([self.mode]))
 
 
@@ -111,7 +111,7 @@ class Endorsement:
     sig: bytes
 
     def tbs(self) -> bytes:
-        return b"nocturne/endorsement/v1|" + self.ca_pk + self.device_id_pk
+        return b"lunashard/endorsement/v1|" + self.ca_pk + self.device_id_pk
 
 
 @dataclass(frozen=True)
@@ -133,7 +133,7 @@ class Evidence:
 
     @staticmethod
     def tbs(nonce: bytes, payload_hash: bytes) -> bytes:
-        return b"nocturne/evidence/v1|" + nonce + payload_hash
+        return b"lunashard/evidence/v1|" + nonce + payload_hash
 
 
 class Manufacturer:
@@ -181,7 +181,7 @@ class DiceDevice:
         return Evidence(self.chain, nonce, ph, self._leaf_sk.sign(Evidence.tbs(nonce, ph)))
 
     def sealing_key(self, label: bytes) -> bytes:
-        return _hkdf(self.sealing_cdi, None, b"nocturne/seal|" + label)
+        return _hkdf(self.sealing_cdi, None, b"lunashard/seal|" + label)
 
 
 class AttestationError(Exception):
@@ -257,17 +257,17 @@ class Verifier:
             return False
 
 
-def nocturne_boot_chain(trainer_code: bytes = b"nocturne-trainer v0.1", verity_root: bytes = b"\x00" * 32,
+def lunashard_boot_chain(trainer_code: bytes = b"lunashard-trainer v0.1", verity_root: bytes = b"\x00" * 32,
                         tamper: Optional[str] = None) -> list[Component]:
     """The reference boot chain used in tests and the simulation."""
-    auth = b"nocturne-release-key"
+    auth = b"lunashard-release-key"
     comps = [
         Component("tf-a-bl2", b"TF-A BL2 v2.12", authority=b"soc-vendor"),
-        Component("bl31+optee", b"BL31 v2.12 + OP-TEE 4.x + nocturne-ledger TA", authority=b"soc-vendor"),
+        Component("bl31+optee", b"BL31 v2.12 + OP-TEE 4.x + lunashard-ledger TA", authority=b"soc-vendor"),
         Component("pkvm", b"Linux pKVM hypervisor (EL2)", authority=b"oem"),
         Component("pvmfw", b"pvmfw protected-VM firmware", authority=b"oem"),
         Component("guest-kernel", b"guest kernel 6.x", config=b"dm-verity root=" + verity_root.hex().encode(), authority=auth),
-        Component("nocturne-trainer", trainer_code, authority=auth),
+        Component("lunashard-trainer", trainer_code, authority=auth),
     ]
     if tamper:
         comps = [Component(c.name, c.code + b" [patched]", c.config, c.authority) if c.name == tamper else c for c in comps]

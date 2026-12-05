@@ -25,7 +25,7 @@ KERNEL=${2:?guest kernel Image}
 MEM=${3:-3072}
 CPUS=${4:-4}
 CID=${CID:-42}
-CGROUP=${CGROUP:-/sys/fs/cgroup/nocturne}
+CGROUP=${CGROUP:-/sys/fs/cgroup/lunashard}
 DUTY=${DUTY:-0.6}   # fraction of CPU time, from the thermal model
 
 mkdir -p "$CGROUP"

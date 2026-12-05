@@ -1,8 +1,8 @@
-"""End-to-end simulation of a Nocturne deployment.
+"""End-to-end simulation of a Lunashard deployment.
 
-    python -m nocturne.simulate                 # default population
-    python -m nocturne.simulate --quick         # small, fast configuration
-    python -m nocturne.simulate --compare-plain # also run non-private FedAvg
+    python -m lunashard.simulate                 # default population
+    python -m lunashard.simulate --quick         # small, fast configuration
+    python -m lunashard.simulate --compare-plain # also run non-private FedAvg
 
 Everything security-relevant is real: DICE chains and Ed25519 evidence,
 attested SecAgg identities, X25519 + AES-GCM share transport, Shamir
@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .attestation import Manufacturer, Verifier, nocturne_boot_chain, reference_for
+from .attestation import Manufacturer, Verifier, lunashard_boot_chain, reference_for
 from .client import Device
 from .dp import best_filter_order, eps_from_rdp, filter_budget_for, skellam_cost_vector, ORDERS
 from .fixedpoint import choose_scale
@@ -72,7 +72,7 @@ def run(sim: SimConfig, scfg: ServerConfig, verbose: bool = True, compare_plain:
     params0 = model.init_params(rng)
 
     mfr = Manufacturer()
-    good = nocturne_boot_chain()
+    good = lunashard_boot_chain()
     verifier = Verifier([mfr.pk], reference_for(good))
     srv = Assimilator(model, dict(params0), scfg, verifier)
 
@@ -85,14 +85,14 @@ def run(sim: SimConfig, scfg: ServerConfig, verbose: bool = True, compare_plain:
     tam = set(int(i) for i in perm[sim.byzantine: sim.byzantine + sim.tampered])
     devices = {}
     for i in ids:
-        comps = nocturne_boot_chain(tamper="nocturne-trainer") if i in tam else good
+        comps = lunashard_boot_chain(tamper="lunashard-trainer") if i in tam else good
         ledger = LedgerTA(srv.cfg_pk, budget_micro, order_idx)
         X, y = data[i - 1]
         devices[i] = Device(i, X, y, mfr, comps, ledger, np.random.default_rng(sim.seed * 100_003 + i), byzantine=i in byz)
         srv.ta_registry[i] = ledger.device_pk
 
     if verbose:
-        print(f"Nocturne simulation: {sim.devices} devices, {sim.rounds} rounds, "
+        print(f"Lunashard simulation: {sim.devices} devices, {sim.rounds} rounds, "
               f"{len(byz)} broken-TEE (byzantine), {len(tam)} tampered images")
         print(f"Privacy: target (eps={sim.eps_target}, delta={sim.delta:g}); Rényi filter at alpha*={ORDERS[order_idx]}, "
               f"B={budget_micro / 1e6:.3f} -> about {max_parts} participations per device")

@@ -1,8 +1,8 @@
-# Nocturne
+# Lunashard
 
 **Attested, privacy-preserving federated training on idle edge devices.**
 
-Nocturne trains large AI models on phones and single-board computers while they sit idle overnight: charging, screen off, on Wi-Fi. Each device trains a small, device-sized piece of the model inside a hypervisor-isolated virtual machine, then sends back a masked, noised update. A small central service, the **assimilator**, combines updates from thousands of devices into the shared model. It never sees any single device's contribution.
+Lunashard trains large AI models on phones and single-board computers while they sit idle overnight: charging, screen off, on Wi-Fi. Each device trains a small, device-sized piece of the model inside a hypervisor-isolated virtual machine, then sends back a masked, noised update. A small central service, the **assimilator**, combines updates from thousands of devices into the shared model. It never sees any single device's contribution.
 
 The aim is to move fine-tuning and continual learning off giant data-centre training clusters and onto hardware that already exists and is otherwise asleep, without trusting either the devices or the server.
 
@@ -12,7 +12,7 @@ The aim is to move fine-tuning and continual learning off giant data-centre trai
 
 ## Contents
 
-- [Why Nocturne](#why-nocturne)
+- [Why Lunashard](#why-lunashard)
 - [How it works](#how-it-works)
 - [Security model](#security-model)
 - [The math, in brief](#the-math-in-brief)
@@ -31,11 +31,11 @@ The aim is to move fine-tuning and continual learning off giant data-centre trai
 
 ---
 
-## Why Nocturne
+## Why Lunashard
 
-Training and adapting large models is concentrated in a few huge data centres. Meanwhile, billions of capable phones and boards sit idle for hours every night, and they already hold the private data that models most need to learn from. Using them is hard for three reasons, and Nocturne addresses each one:
+Training and adapting large models is concentrated in a few huge data centres. Meanwhile, billions of capable phones and boards sit idle for hours every night, and they already hold the private data that models most need to learn from. Using them is hard for three reasons, and Lunashard addresses each one:
 
-| Problem | Nocturne's answer |
+| Problem | Lunashard's answer |
 |---|---|
 | **Models don't fit.** A phone can't hold a billion-parameter model's optimizer state. | Freeze a 4-bit quantised base model and train only low-rank adapters (LoRA), split by layer range into shards. Each device trains one shard that fits its memory and its idle window. |
 | **Privacy.** Uploading updates can leak the data they were trained on. | Secure aggregation means the server only ever sees sums of thousands of devices. Distributed differential privacy (DP) noise protects every sum, and a per-device privacy budget is enforced inside ARM TrustZone. |
@@ -85,7 +85,7 @@ Each part of the device has a deliberately narrow job:
 
 ## Security model
 
-Nocturne assumes the **server is malicious for privacy**, the **device's own OS is hostile**, and a **few devices may have their TEE physically broken**.
+Lunashard assumes the **server is malicious for privacy**, the **device's own OS is hostile**, and a **few devices may have their TEE physically broken**.
 
 | Property | Guarantee | Mechanism |
 |---|---|---|
@@ -116,12 +116,12 @@ Every formula below is derived in the [whitepaper](docs/WHITEPAPER.md) and imple
 
 `make sim` runs 1,500 devices with non-IID data for 30 rounds, at about 30% nightly availability with 8% dropout. Two devices have broken TEEs and send adversarial updates 40× the clip norm; two run tampered trainer images. Every cryptographic step is real: X25519, AES-GCM, Shamir sharing, Ed25519 DICE chains and ECDSA ledger receipts.
 
-| | Nocturne | Plain FedAvg (no privacy, no defences) |
+| | Lunashard | Plain FedAvg (no privacy, no defences) |
 |---|---|---|
-| Test accuracy | **0.733** | 0.750 |
+| Test accuracy | **0.736** | 0.750 |
 | Privacy | (ε = 8, δ = 10⁻⁶) user-level, per device | None |
-| Tampered images | Rejected at attestation (19 attempts) | — |
-| Buckets containing a broken-TEE device | 14 of 14 rejected, none accepted | — |
+| Tampered images | Rejected at attestation (16 attempts) | — |
+| Buckets containing a broken-TEE device | 13 of 13 rejected, none accepted | — |
 
 Privacy and robustness cost under 2 points of accuracy at this scale.
 
@@ -144,8 +144,8 @@ Full fine-tuning of the 1.24B model with Adam would need about 18 GiB of weight 
 Requirements: Python 3.10+, a C compiler (gcc or clang) and `make`.
 
 ```bash
-git clone https://github.com/aniketratnakar/Nocturne.git
-cd Nocturne
+git clone https://github.com/aniketratnakar/Lunashard.git
+cd Lunashard
 python3 -m pip install numpy cryptography pytest
 
 make test        # Python test suite + C ledger tests under ASan/UBSan
@@ -156,7 +156,7 @@ make sim-quick   # ~20-second end-to-end simulation
 
 ```bash
 make sim                                   # the full run above (~5 minutes)
-PYTHONPATH=python python3 -m nocturne.simulate --help
+PYTHONPATH=python python3 -m lunashard.simulate --help
 ```
 
 | Option | Default | Meaning |
@@ -172,7 +172,7 @@ PYTHONPATH=python python3 -m nocturne.simulate --help
 
 Each output row shows test accuracy, contributors, attestation rejections, budget refusals and rejected buckets. Contributors fall late in a long run as device budgets run out; that's the Rényi filter working.
 
-Most other settings live in `ServerConfig` (`python/nocturne/server.py`): ring size, clip norm, rand-k fraction, collusion bound γ, SecAgg+ degree, server optimizer (`avg` or `adam`), local steps, learning rate and robust-aggregation method.
+Most other settings live in `ServerConfig` (`python/lunashard/server.py`): ring size, clip norm, rand-k fraction, collusion bound γ, SecAgg+ degree, server optimizer (`avg` or `adam`), local steps, learning rate and robust-aggregation method.
 
 ## Planning a deployment
 
@@ -206,7 +206,7 @@ docs/
   PARAMETERS.md          generated worked numbers
   BUILD.md               building the TA and guest image, running on hardware
   ROADMAP.md             status and milestones
-python/nocturne/
+python/lunashard/
   secagg.py              secure aggregation (SecAgg + SecAgg+, consistency check)
   dp.py                  clipping, Skellam noise, RDP accounting, Rényi filter
   fixedpoint.py          ring encoding, conditional rounding, scale selection
@@ -262,7 +262,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the Python suite on 3.10, 3.12 
 
 ## Limitations
 
-- **Not a replacement for pretraining.** The base model is pretrained centrally. Nocturne handles fine-tuning, continual adaptation and personalisation.
+- **Not a replacement for pretraining.** The base model is pretrained centrally. Lunashard handles fine-tuning, continual adaptation and personalisation.
 - **ε = 8 per device** is meaningful but far from ε ≈ 1. Lower ε needs larger cohorts.
 - **Robustness is per shard-round.** More than B/2 broken-TEE devices in one shard-round defeats the median.
 - **Hardware support varies.** pKVM protected VMs and RPMB aren't available everywhere.
@@ -274,7 +274,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the Python suite on 3.10, 3.12 
 
 **Why does the server need buckets at all?** Secure aggregation hides individual updates, so the server can't inspect them for attacks. Splitting devices into buckets lets it check each bucket's sum and take a robust median across buckets. The cost is a factor √B in noise.
 
-**Why not use privacy amplification by sampling?** It assumes devices participate at random. Real devices participate when they're idle and charging, which follows people's habits, so Nocturne charges the full cost of every participation.
+**Why not use privacy amplification by sampling?** It assumes devices participate at random. Real devices participate when they're idle and charging, which follows people's habits, so Lunashard charges the full cost of every participation.
 
 **Can the device owner cheat?** Modified software is rejected at attestation. Feeding misleading data to unmodified code is a data-quality problem, which DP and robust aggregation bound but don't prevent.
 

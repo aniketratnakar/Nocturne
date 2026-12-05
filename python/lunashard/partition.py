@@ -1,6 +1,6 @@
 """Breaking a large model into device-sized training jobs  (whitepaper §4).
 
-Nocturne never ships a full model's optimizer state to a phone. The global
+Lunashard never ships a full model's optimizer state to a phone. The global
 model W is split into
 
     W = W_base (frozen, quantised, shipped once, dm-verity protected)

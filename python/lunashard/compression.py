@@ -2,7 +2,7 @@
 
 Top-k sparsification is the usual choice, but every device picks a different
 support, and the masks of secure aggregation make each message dense anyway.
-Nocturne therefore uses *shared* random-k sparsification: the k coordinates
+Lunashard therefore uses *shared* random-k sparsification: the k coordinates
 for round r are drawn from a public seed, so all devices of a cohort send the
 same k-dimensional sub-vector and SecAgg runs on R^k instead of R^d.
 

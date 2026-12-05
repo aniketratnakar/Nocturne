@@ -140,11 +140,11 @@ class UnmaskResponse:
 
 
 def _advert_bytes(round_id: bytes, uid: int, c_pk: bytes, s_pk: bytes) -> bytes:
-    return b"nocturne/secagg/advert|" + round_id + struct.pack(">I", uid) + c_pk + s_pk
+    return b"lunashard/secagg/advert|" + round_id + struct.pack(">I", uid) + c_pk + s_pk
 
 
 def _u3_bytes(round_id: bytes, u3: list[int]) -> bytes:
-    return b"nocturne/secagg/u3|" + round_id + b"".join(struct.pack(">I", v) for v in sorted(u3))
+    return b"lunashard/secagg/u3|" + round_id + b"".join(struct.pack(">I", v) for v in sorted(u3))
 
 
 def _kdf(secret: bytes, info: bytes) -> bytes:
@@ -196,7 +196,7 @@ class SecAggClient:
     def _enc_key(self, v: int) -> bytes:
         peer = X25519PublicKey.from_public_bytes(self._peers[v].c_pk)
         lo, hi = sorted((self.uid, v))
-        return _kdf(self._c.exchange(peer), b"nocturne/secagg/enc|" + self.p.round_id + struct.pack(">II", lo, hi))
+        return _kdf(self._c.exchange(peer), b"lunashard/secagg/enc|" + self.p.round_id + struct.pack(">II", lo, hi))
 
     # round 1
     def share_keys(self, adverts: dict[int, AdvertiseKeys]) -> ShareKeysMsg:
@@ -232,7 +232,7 @@ class SecAggClient:
     def _pair_mask(self, v: int) -> np.ndarray:
         peer = X25519PublicKey.from_public_bytes(self._peers[v].s_pk)
         lo, hi = sorted((self.uid, v))
-        seed = _kdf(self._s.exchange(peer), b"nocturne/secagg/mask|" + self.p.round_id + struct.pack(">II", lo, hi))
+        seed = _kdf(self._s.exchange(peer), b"lunashard/secagg/mask|" + self.p.round_id + struct.pack(">II", lo, hi))
         return prg_ring(seed, self.p.dim, self.p.ring_bits, domain=b"pair")
 
     # round 2
@@ -386,7 +386,7 @@ class SecAggServer:
             for u in sorted(self.graph[v] & set(self.u3)):
                 peer = X25519PublicKey.from_public_bytes(self.adverts[u].s_pk)
                 lo, hi = sorted((u, v))
-                seed = _kdf(s_v.exchange(peer), b"nocturne/secagg/mask|" + self.p.round_id + struct.pack(">II", lo, hi))
+                seed = _kdf(s_v.exchange(peer), b"lunashard/secagg/mask|" + self.p.round_id + struct.pack(">II", lo, hi))
                 m = prg_ring(seed, self.p.dim, self.p.ring_bits, domain=b"pair")
                 # u added sgn(u,v) * m; remove it.
                 total = self.codec.sub(total, m) if u < v else self.codec.add(total, m)
@@ -433,4 +433,4 @@ def new_identity() -> tuple[Ed25519PrivateKey, Identity]:
 
 
 def round_id_from(*parts: bytes) -> bytes:
-    return hashlib.sha256(b"nocturne/round|" + b"|".join(parts)).digest()
+    return hashlib.sha256(b"lunashard/round|" + b"|".join(parts)).digest()

@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from nocturne import secagg as sa
-from nocturne.fixedpoint import RingCodec
+from lunashard import secagg as sa
+from lunashard.fixedpoint import RingCodec
 
 
 def setup(n=10, degree=None, threshold=4, dim=257, max_corrupt=1, min_survivors=0, seed=0):

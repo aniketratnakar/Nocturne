@@ -1,6 +1,6 @@
 """A tiny frozen-base + LoRA + head classifier, in NumPy, for the simulation.
 
-It is the smallest model that still has the structure Nocturne relies on:
+It is the smallest model that still has the structure Lunashard relies on:
 a frozen base matrix W0, a low-rank adapter Delta = B A on it (shard 0), and a
 trainable head (shard 1). Real deployments substitute a quantised transformer
 (see partition.py) -- the protocol only ever sees flat shard vectors.

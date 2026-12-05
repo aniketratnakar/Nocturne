@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 // Copyright (c) 2026 Aniket Ratnakar. All rights reserved.
 /*
- * Nocturne privacy-ledger Trusted Application for OP-TEE (GlobalPlatform TEE
+ * Lunashard privacy-ledger Trusted Application for OP-TEE (GlobalPlatform TEE
  * Internal Core API). Runs at S-EL0 under OP-TEE OS (S-EL1), isolated from the
  * rich OS and from the training guest VM by TrustZone.
  *
@@ -15,7 +15,7 @@
  *
  * Storage: by default TEE_STORAGE_PRIVATE_RPMB so that re-flashing the
  * normal-world filesystem cannot roll back last_seq or spent[]. Build with
- * -DNOCT_STORAGE=TEE_STORAGE_PRIVATE_REE only for development boards without
+ * -DLUNA_STORAGE=TEE_STORAGE_PRIVATE_REE only for development boards without
  * an eMMC/UFS RPMB partition (rollback protection is then lost).
  */
 #include <string.h>
@@ -23,37 +23,37 @@
 #include <tee_internal_api_extensions.h>
 
 #include "ledger.h"
-#include "nocturne_ta.h"
+#include "lunashard_ta.h"
 
-#ifndef NOCT_STORAGE
-#define NOCT_STORAGE TEE_STORAGE_PRIVATE_RPMB
+#ifndef LUNA_STORAGE
+#define LUNA_STORAGE TEE_STORAGE_PRIVATE_RPMB
 #endif
 
 /* GP 1.3 renamed the ECDSA algorithm IDs; accept both spellings. */
 #if defined(TEE_ALG_ECDSA_SHA256)
-#define NOCT_ALG_ECDSA TEE_ALG_ECDSA_SHA256
+#define LUNA_ALG_ECDSA TEE_ALG_ECDSA_SHA256
 #else
-#define NOCT_ALG_ECDSA TEE_ALG_ECDSA_P256
+#define LUNA_ALG_ECDSA TEE_ALG_ECDSA_P256
 #endif
 
-static const char STATE_ID[] = "nocturne.ledger.state.v1";
-static const char KEY_ID[] = "nocturne.ledger.devkey.v1";
+static const char STATE_ID[] = "lunashard.ledger.state.v1";
+static const char KEY_ID[] = "lunashard.ledger.devkey.v1";
 
 struct persisted {
-	uint8_t ledger[NOCT_STATE_SIZE];
-	uint8_t server_pub[NOCT_PUBKEY_SIZE];
+	uint8_t ledger[LUNA_STATE_SIZE];
+	uint8_t server_pub[LUNA_PUBKEY_SIZE];
 };
 
 /* ------------------------------------------------------------ storage */
 
-static TEE_Result load_state(noct_ledger_state *st, uint8_t server_pub[NOCT_PUBKEY_SIZE])
+static TEE_Result load_state(luna_ledger_state *st, uint8_t server_pub[LUNA_PUBKEY_SIZE])
 {
 	struct persisted p;
 	TEE_ObjectHandle h = TEE_HANDLE_NULL;
 	size_t n = 0;
 	TEE_Result res;
 
-	res = TEE_OpenPersistentObject(NOCT_STORAGE, STATE_ID, sizeof(STATE_ID) - 1,
+	res = TEE_OpenPersistentObject(LUNA_STORAGE, STATE_ID, sizeof(STATE_ID) - 1,
 				       TEE_DATA_FLAG_ACCESS_READ, &h);
 	if (res != TEE_SUCCESS)
 		return res;
@@ -61,9 +61,9 @@ static TEE_Result load_state(noct_ledger_state *st, uint8_t server_pub[NOCT_PUBK
 	TEE_CloseObject(h);
 	if (res != TEE_SUCCESS)
 		return res;
-	if (n != sizeof(p) || noct_state_decode(p.ledger, sizeof(p.ledger), st) != NOCT_OK)
+	if (n != sizeof(p) || luna_state_decode(p.ledger, sizeof(p.ledger), st) != LUNA_OK)
 		return TEE_ERROR_CORRUPT_OBJECT;
-	TEE_MemMove(server_pub, p.server_pub, NOCT_PUBKEY_SIZE);
+	TEE_MemMove(server_pub, p.server_pub, LUNA_PUBKEY_SIZE);
 	return TEE_SUCCESS;
 }
 
@@ -71,7 +71,7 @@ static TEE_Result load_state(noct_ledger_state *st, uint8_t server_pub[NOCT_PUBK
  * GP: creating a persistent object with initial data and OVERWRITE is atomic,
  * so a power cut leaves either the old or the new state, never a torn one.
  */
-static TEE_Result store_state(const noct_ledger_state *st, const uint8_t server_pub[NOCT_PUBKEY_SIZE])
+static TEE_Result store_state(const luna_ledger_state *st, const uint8_t server_pub[LUNA_PUBKEY_SIZE])
 {
 	struct persisted p;
 	TEE_ObjectHandle h = TEE_HANDLE_NULL;
@@ -79,9 +79,9 @@ static TEE_Result store_state(const noct_ledger_state *st, const uint8_t server_
 	uint32_t flags = TEE_DATA_FLAG_ACCESS_READ | TEE_DATA_FLAG_ACCESS_WRITE |
 			 TEE_DATA_FLAG_ACCESS_WRITE_META | TEE_DATA_FLAG_OVERWRITE;
 
-	noct_state_encode(st, p.ledger);
-	TEE_MemMove(p.server_pub, server_pub, NOCT_PUBKEY_SIZE);
-	res = TEE_CreatePersistentObject(NOCT_STORAGE, STATE_ID, sizeof(STATE_ID) - 1, flags,
+	luna_state_encode(st, p.ledger);
+	TEE_MemMove(p.server_pub, server_pub, LUNA_PUBKEY_SIZE);
+	res = TEE_CreatePersistentObject(LUNA_STORAGE, STATE_ID, sizeof(STATE_ID) - 1, flags,
 					 TEE_HANDLE_NULL, &p, sizeof(p), &h);
 	if (res == TEE_SUCCESS)
 		TEE_CloseObject(h);
@@ -90,7 +90,7 @@ static TEE_Result store_state(const noct_ledger_state *st, const uint8_t server_
 
 static TEE_Result open_devkey(TEE_ObjectHandle *key)
 {
-	return TEE_OpenPersistentObject(NOCT_STORAGE, KEY_ID, sizeof(KEY_ID) - 1,
+	return TEE_OpenPersistentObject(LUNA_STORAGE, KEY_ID, sizeof(KEY_ID) - 1,
 					TEE_DATA_FLAG_ACCESS_READ, key);
 }
 
@@ -106,7 +106,7 @@ static TEE_Result create_devkey(void)
 	TEE_InitValueAttribute(&curve, TEE_ATTR_ECC_CURVE, TEE_ECC_CURVE_NIST_P256, 0);
 	res = TEE_GenerateKey(tk, 256, &curve, 1);
 	if (res == TEE_SUCCESS)
-		res = TEE_CreatePersistentObject(NOCT_STORAGE, KEY_ID, sizeof(KEY_ID) - 1,
+		res = TEE_CreatePersistentObject(LUNA_STORAGE, KEY_ID, sizeof(KEY_ID) - 1,
 						 TEE_DATA_FLAG_ACCESS_READ, tk, NULL, 0, &pk);
 	if (pk != TEE_HANDLE_NULL)
 		TEE_CloseObject(pk);
@@ -130,7 +130,7 @@ static TEE_Result get_coord(TEE_ObjectHandle key, uint32_t attr, uint8_t out[32]
 	return TEE_SUCCESS;
 }
 
-static TEE_Result devkey_public(uint8_t out[NOCT_PUBKEY_SIZE])
+static TEE_Result devkey_public(uint8_t out[LUNA_PUBKEY_SIZE])
 {
 	TEE_ObjectHandle key = TEE_HANDLE_NULL;
 	TEE_Result res = open_devkey(&key);
@@ -159,8 +159,8 @@ static TEE_Result sha256(const void *msg, size_t len, uint8_t out[32])
 	return res;
 }
 
-static TEE_Result ecdsa_verify(const uint8_t pub[NOCT_PUBKEY_SIZE], const void *msg, size_t len,
-			       const uint8_t sig[NOCT_SIG_SIZE])
+static TEE_Result ecdsa_verify(const uint8_t pub[LUNA_PUBKEY_SIZE], const void *msg, size_t len,
+			       const uint8_t sig[LUNA_SIG_SIZE])
 {
 	TEE_ObjectHandle key = TEE_HANDLE_NULL;
 	TEE_OperationHandle op = TEE_HANDLE_NULL;
@@ -179,23 +179,23 @@ static TEE_Result ecdsa_verify(const uint8_t pub[NOCT_PUBKEY_SIZE], const void *
 	TEE_InitValueAttribute(&a[2], TEE_ATTR_ECC_CURVE, TEE_ECC_CURVE_NIST_P256, 0);
 	res = TEE_PopulateTransientObject(key, a, 3);
 	if (res == TEE_SUCCESS)
-		res = TEE_AllocateOperation(&op, NOCT_ALG_ECDSA, TEE_MODE_VERIFY, 256);
+		res = TEE_AllocateOperation(&op, LUNA_ALG_ECDSA, TEE_MODE_VERIFY, 256);
 	if (res == TEE_SUCCESS)
 		res = TEE_SetOperationKey(op, key);
 	if (res == TEE_SUCCESS)
-		res = TEE_AsymmetricVerifyDigest(op, NULL, 0, dig, sizeof(dig), sig, NOCT_SIG_SIZE);
+		res = TEE_AsymmetricVerifyDigest(op, NULL, 0, dig, sizeof(dig), sig, LUNA_SIG_SIZE);
 	if (op != TEE_HANDLE_NULL)
 		TEE_FreeOperation(op);
 	TEE_FreeTransientObject(key);
 	return res;
 }
 
-static TEE_Result ecdsa_sign(const void *msg, size_t len, uint8_t sig[NOCT_SIG_SIZE])
+static TEE_Result ecdsa_sign(const void *msg, size_t len, uint8_t sig[LUNA_SIG_SIZE])
 {
 	TEE_ObjectHandle key = TEE_HANDLE_NULL;
 	TEE_OperationHandle op = TEE_HANDLE_NULL;
 	uint8_t dig[32];
-	size_t slen = NOCT_SIG_SIZE;
+	size_t slen = LUNA_SIG_SIZE;
 	TEE_Result res;
 
 	res = sha256(msg, len, dig);
@@ -203,12 +203,12 @@ static TEE_Result ecdsa_sign(const void *msg, size_t len, uint8_t sig[NOCT_SIG_S
 		res = open_devkey(&key);
 	if (res != TEE_SUCCESS)
 		return res;
-	res = TEE_AllocateOperation(&op, NOCT_ALG_ECDSA, TEE_MODE_SIGN, 256);
+	res = TEE_AllocateOperation(&op, LUNA_ALG_ECDSA, TEE_MODE_SIGN, 256);
 	if (res == TEE_SUCCESS)
 		res = TEE_SetOperationKey(op, key);
 	if (res == TEE_SUCCESS)
 		res = TEE_AsymmetricSignDigest(op, NULL, 0, dig, sizeof(dig), sig, &slen);
-	if (res == TEE_SUCCESS && slen != NOCT_SIG_SIZE)
+	if (res == TEE_SUCCESS && slen != LUNA_SIG_SIZE)
 		res = TEE_ERROR_GENERIC;
 	if (op != TEE_HANDLE_NULL)
 		TEE_FreeOperation(op);
@@ -222,14 +222,14 @@ static TEE_Result cmd_provision(uint32_t pt, TEE_Param p[4])
 {
 	const uint32_t exp = TEE_PARAM_TYPES(TEE_PARAM_TYPE_MEMREF_INPUT, TEE_PARAM_TYPE_VALUE_INPUT,
 					     TEE_PARAM_TYPE_MEMREF_INPUT, TEE_PARAM_TYPE_MEMREF_OUTPUT);
-	noct_ledger_state st;
-	uint8_t existing[NOCT_PUBKEY_SIZE], server_pub[NOCT_PUBKEY_SIZE], b[8];
+	luna_ledger_state st;
+	uint8_t existing[LUNA_PUBKEY_SIZE], server_pub[LUNA_PUBKEY_SIZE], b[8];
 	uint64_t budget = 0;
 	size_t i;
 	TEE_Result res;
 
-	if (pt != exp || p[0].memref.size != NOCT_PUBKEY_SIZE || p[2].memref.size != 8 ||
-	    p[3].memref.size < NOCT_PUBKEY_SIZE)
+	if (pt != exp || p[0].memref.size != LUNA_PUBKEY_SIZE || p[2].memref.size != 8 ||
+	    p[3].memref.size < LUNA_PUBKEY_SIZE)
 		return TEE_ERROR_BAD_PARAMETERS;
 	/* Provisioning is one-shot: refuse if a state already exists. */
 	if (load_state(&st, existing) == TEE_SUCCESS)
@@ -239,7 +239,7 @@ static TEE_Result cmd_provision(uint32_t pt, TEE_Param p[4])
 	TEE_MemMove(b, p[2].memref.buffer, sizeof(b));
 	for (i = 0; i < 8; i++)
 		budget |= (uint64_t)b[i] << (8 * i);
-	if (noct_ledger_init(&st, p[1].value.a, budget) != NOCT_OK)
+	if (luna_ledger_init(&st, p[1].value.a, budget) != LUNA_OK)
 		return TEE_ERROR_BAD_PARAMETERS;
 	res = create_devkey();
 	if (res == TEE_SUCCESS)
@@ -247,7 +247,7 @@ static TEE_Result cmd_provision(uint32_t pt, TEE_Param p[4])
 	if (res == TEE_SUCCESS)
 		res = devkey_public(p[3].memref.buffer);
 	if (res == TEE_SUCCESS)
-		p[3].memref.size = NOCT_PUBKEY_SIZE;
+		p[3].memref.size = LUNA_PUBKEY_SIZE;
 	return res;
 }
 
@@ -259,13 +259,13 @@ static TEE_Result cmd_get_pubkey(uint32_t pt, TEE_Param p[4])
 
 	if (pt != exp)
 		return TEE_ERROR_BAD_PARAMETERS;
-	if (p[0].memref.size < NOCT_PUBKEY_SIZE) {
-		p[0].memref.size = NOCT_PUBKEY_SIZE;
+	if (p[0].memref.size < LUNA_PUBKEY_SIZE) {
+		p[0].memref.size = LUNA_PUBKEY_SIZE;
 		return TEE_ERROR_SHORT_BUFFER;
 	}
 	res = devkey_public(p[0].memref.buffer);
 	if (res == TEE_SUCCESS)
-		p[0].memref.size = NOCT_PUBKEY_SIZE;
+		p[0].memref.size = LUNA_PUBKEY_SIZE;
 	return res;
 }
 
@@ -273,15 +273,15 @@ static TEE_Result cmd_charge(uint32_t pt, TEE_Param p[4])
 {
 	const uint32_t exp = TEE_PARAM_TYPES(TEE_PARAM_TYPE_MEMREF_INPUT, TEE_PARAM_TYPE_MEMREF_INPUT,
 					     TEE_PARAM_TYPE_MEMREF_INPUT, TEE_PARAM_TYPE_MEMREF_OUTPUT);
-	noct_ledger_state st;
-	noct_round_cfg cfg;
-	uint8_t server_pub[NOCT_PUBKEY_SIZE];
-	uint8_t cfg_copy[NOCT_CFG_SIZE], sig_copy[NOCT_SIG_SIZE], hash_copy[NOCT_HASH_SIZE];
-	uint8_t out[NOCT_RCPT_SIZE + NOCT_SIG_SIZE];
+	luna_ledger_state st;
+	luna_round_cfg cfg;
+	uint8_t server_pub[LUNA_PUBKEY_SIZE];
+	uint8_t cfg_copy[LUNA_CFG_SIZE], sig_copy[LUNA_SIG_SIZE], hash_copy[LUNA_HASH_SIZE];
+	uint8_t out[LUNA_RCPT_SIZE + LUNA_SIG_SIZE];
 	TEE_Result res;
 
-	if (pt != exp || p[0].memref.size != NOCT_CFG_SIZE || p[1].memref.size != NOCT_SIG_SIZE ||
-	    p[2].memref.size != NOCT_HASH_SIZE)
+	if (pt != exp || p[0].memref.size != LUNA_CFG_SIZE || p[1].memref.size != LUNA_SIG_SIZE ||
+	    p[2].memref.size != LUNA_HASH_SIZE)
 		return TEE_ERROR_BAD_PARAMETERS;
 	if (p[3].memref.size < sizeof(out)) {
 		p[3].memref.size = sizeof(out);
@@ -298,14 +298,14 @@ static TEE_Result cmd_charge(uint32_t pt, TEE_Param p[4])
 		return res;
 	if (ecdsa_verify(server_pub, cfg_copy, sizeof(cfg_copy), sig_copy) != TEE_SUCCESS)
 		return TEE_ERROR_SECURITY;
-	if (noct_cfg_parse(cfg_copy, sizeof(cfg_copy), &cfg) != NOCT_OK)
+	if (luna_cfg_parse(cfg_copy, sizeof(cfg_copy), &cfg) != LUNA_OK)
 		return TEE_ERROR_BAD_FORMAT;
-	switch (noct_ledger_commit(&st, &cfg)) {
-	case NOCT_OK:
+	switch (luna_ledger_commit(&st, &cfg)) {
+	case LUNA_OK:
 		break;
-	case NOCT_ERR_BUDGET:
+	case LUNA_ERR_BUDGET:
 		return TEE_ERROR_OVERFLOW; /* budget exhausted: device must stop contributing */
-	case NOCT_ERR_REPLAY:
+	case LUNA_ERR_REPLAY:
 		return TEE_ERROR_ACCESS_DENIED;
 	default:
 		return TEE_ERROR_BAD_FORMAT;
@@ -315,8 +315,8 @@ static TEE_Result cmd_charge(uint32_t pt, TEE_Param p[4])
 	res = store_state(&st, server_pub);
 	if (res != TEE_SUCCESS)
 		return res;
-	noct_receipt_encode(&st, &cfg, hash_copy, out);
-	res = ecdsa_sign(out, NOCT_RCPT_SIZE, out + NOCT_RCPT_SIZE);
+	luna_receipt_encode(&st, &cfg, hash_copy, out);
+	res = ecdsa_sign(out, LUNA_RCPT_SIZE, out + LUNA_RCPT_SIZE);
 	if (res != TEE_SUCCESS)
 		return res;
 	TEE_MemMove(p[3].memref.buffer, out, sizeof(out));
@@ -328,21 +328,21 @@ static TEE_Result cmd_status(uint32_t pt, TEE_Param p[4])
 {
 	const uint32_t exp = TEE_PARAM_TYPES(TEE_PARAM_TYPE_MEMREF_OUTPUT, TEE_PARAM_TYPE_NONE,
 					     TEE_PARAM_TYPE_NONE, TEE_PARAM_TYPE_NONE);
-	noct_ledger_state st;
-	uint8_t server_pub[NOCT_PUBKEY_SIZE];
+	luna_ledger_state st;
+	uint8_t server_pub[LUNA_PUBKEY_SIZE];
 	TEE_Result res;
 
 	if (pt != exp)
 		return TEE_ERROR_BAD_PARAMETERS;
-	if (p[0].memref.size < NOCT_STATE_SIZE) {
-		p[0].memref.size = NOCT_STATE_SIZE;
+	if (p[0].memref.size < LUNA_STATE_SIZE) {
+		p[0].memref.size = LUNA_STATE_SIZE;
 		return TEE_ERROR_SHORT_BUFFER;
 	}
 	res = load_state(&st, server_pub);
 	if (res != TEE_SUCCESS)
 		return res;
-	noct_state_encode(&st, p[0].memref.buffer);
-	p[0].memref.size = NOCT_STATE_SIZE;
+	luna_state_encode(&st, p[0].memref.buffer);
+	p[0].memref.size = LUNA_STATE_SIZE;
 	return TEE_SUCCESS;
 }
 
@@ -374,13 +374,13 @@ TEE_Result TA_InvokeCommandEntryPoint(void *sess, uint32_t cmd, uint32_t pt, TEE
 {
 	(void)sess;
 	switch (cmd) {
-	case NOCT_CMD_PROVISION:
+	case LUNA_CMD_PROVISION:
 		return cmd_provision(pt, params);
-	case NOCT_CMD_GET_PUBKEY:
+	case LUNA_CMD_GET_PUBKEY:
 		return cmd_get_pubkey(pt, params);
-	case NOCT_CMD_CHARGE:
+	case LUNA_CMD_CHARGE:
 		return cmd_charge(pt, params);
-	case NOCT_CMD_STATUS:
+	case LUNA_CMD_STATUS:
 		return cmd_status(pt, params);
 	default:
 		return TEE_ERROR_NOT_SUPPORTED;

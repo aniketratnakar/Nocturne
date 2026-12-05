@@ -3,9 +3,9 @@ import math
 import numpy as np
 import pytest
 
-from nocturne import partition as pt
-from nocturne import robust, scheduler as sch
-from nocturne.simulate import ServerConfig, SimConfig, run
+from lunashard import partition as pt
+from lunashard import robust, scheduler as sch
+from lunashard.simulate import ServerConfig, SimConfig, run
 
 
 # ---------------------------------------------------------------- partition

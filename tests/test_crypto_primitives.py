@@ -3,10 +3,10 @@ import math
 import numpy as np
 import pytest
 
-from nocturne import shamir
-from nocturne.fixedpoint import RingCodec, choose_scale, conditional_round, rounding_l2_bound, stochastic_round
-from nocturne.prg import prg_ring, prg_signs
-from nocturne.rotation import RandomizedHadamard, fwht, linf_bound_after_rotation
+from lunashard import shamir
+from lunashard.fixedpoint import RingCodec, choose_scale, conditional_round, rounding_l2_bound, stochastic_round
+from lunashard.prg import prg_ring, prg_signs
+from lunashard.rotation import RandomizedHadamard, fwht, linf_bound_after_rotation
 
 
 def test_shamir_roundtrip_and_threshold():

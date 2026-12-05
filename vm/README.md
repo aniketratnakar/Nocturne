@@ -2,12 +2,12 @@
 
 Training runs inside a VM, never in the device's normal OS and never inside TrustZone.
 
-TrustZone (OP-TEE) is the right place for **small, critical secrets and counters**: device keys, the privacy ledger, monotonic round counters. It is the wrong place for training. Secure-world memory carve-outs are tens of MiB, there is usually no GPU/NPU access from S-EL0, and every line of code you add there enlarges the most privileged trusted computing base on the device. So Nocturne splits the work:
+TrustZone (OP-TEE) is the right place for **small, critical secrets and counters**: device keys, the privacy ledger, monotonic round counters. It is the wrong place for training. Secure-world memory carve-outs are tens of MiB, there is usually no GPU/NPU access from S-EL0, and every line of code you add there enlarges the most privileged trusted computing base on the device. So Lunashard splits the work:
 
 | Component | Where | Why |
 |---|---|---|
 | Ledger TA (`tee/ta`) | TrustZone, S-EL0 under OP-TEE | tiny, must survive a compromised kernel *and* hypervisor bugs |
-| Trainer (`python/nocturne/client.py` logic) | pKVM **protected VM** (EL1 guest) | needs GBs of RAM, must be isolated from the host OS |
+| Trainer (`python/lunashard/client.py` logic) | pKVM **protected VM** (EL1 guest) | needs GBs of RAM, must be isolated from the host OS |
 | Relay | host OS (untrusted) | moves bytes over vsock ↔ network ↔ libteec |
 
 ## Files
@@ -17,12 +17,12 @@ TrustZone (OP-TEE) is the right place for **small, critical secrets and counters
 | `build_guest_image.sh` | ext4 rootfs → dm-verity hash tree → signed manifest → kernel cmdline with `dm-mod.create` |
 | `crosvm/run_trainer_pvm.sh` | launches the guest with `--protected-vm`, read-only disks, vsock only, cgroup CPU quota from the thermal duty cycle |
 | `android/vm_config.json` | the same guest for the Android Virtualization Framework (`vm run`) |
-| `guest/nocturne-init` | guest PID 1: verifies there's no network, opens DICE-sealed scratch storage, drops privileges, applies seccomp |
+| `guest/lunashard-init` | guest PID 1: verifies there's no network, opens DICE-sealed scratch storage, drops privileges, applies seccomp |
 | `guest/trainer.seccomp` | syscall allowlist (sockets restricted to `AF_VSOCK`) |
 
 ## Deployment tiers
 
-Not every device has pKVM. Nocturne admits three tiers and the verifier knows which one it is talking to from the DICE chain:
+Not every device has pKVM. Lunashard admits three tiers and the verifier knows which one it is talking to from the DICE chain:
 
 | Tier | Isolation | Example hardware | Policy |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Isolation strength differs, but the **server-side guarantees do not**: privacy a
 
 ## Channel between guest and TA
 
-pKVM protected guests usually can't make SMCs to OP-TEE directly. Nocturne therefore doesn't need them to:
+pKVM protected guests usually can't make SMCs to OP-TEE directly. Lunashard therefore doesn't need them to:
 
 1. The guest computes the masked update `y` and signs `H(round_id, y)` with its DICE leaf key (evidence).
 2. The host relay passes `(RoundConfig, server signature, H(y))` to the TA through libteec (`tee/host`).

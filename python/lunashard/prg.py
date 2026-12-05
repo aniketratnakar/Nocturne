@@ -17,7 +17,7 @@ _ZERO_NONCE = bytes(16)
 
 
 def _key(seed: bytes, domain: bytes) -> bytes:
-    return hashlib.sha256(b"nocturne/prg/v1|" + domain + b"|" + seed).digest()
+    return hashlib.sha256(b"lunashard/prg/v1|" + domain + b"|" + seed).digest()
 
 
 def prg_bytes(seed: bytes, n: int, domain: bytes = b"") -> bytes:

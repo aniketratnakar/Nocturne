@@ -6,8 +6,8 @@
 
 BINARY = 4d3af643-48b4-4f08-bf8e-6e213831330b
 
-# Development boards without RPMB: make ... CFLAGS_NOCT=-DNOCT_STORAGE=TEE_STORAGE_PRIVATE_REE
-CFLAGS += $(CFLAGS_NOCT)
+# Development boards without RPMB: make ... CFLAGS_LUNA=-DLUNA_STORAGE=TEE_STORAGE_PRIVATE_REE
+CFLAGS += $(CFLAGS_LUNA)
 
 -include $(TA_DEV_KIT_DIR)/mk/ta_dev_kit.mk
 
