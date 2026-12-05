@@ -1,21 +1,66 @@
-MIT License
+Nocturne Proprietary License
 
-Copyright (c) 2026 Aniket Ratnakar
+Copyright (c) 2026 Aniket Ratnakar. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository and everything in it -- source code, object code, build
+scripts, configuration files, documentation, designs, diagrams, protocols and
+mathematical specifications (together, the "Software") -- is the proprietary
+property of Aniket Ratnakar (the "Owner").
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. NO LICENSE GRANTED
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   Except as expressly stated in Section 2, no license or other right, express
+   or implied, by estoppel or otherwise, is granted to any person or entity.
+   Without the Owner's prior written permission you may not use, copy, modify,
+   merge, translate, adapt, create derivative works of, publish, distribute,
+   sublicense, sell, lease, host, deploy, or otherwise exploit the Software or
+   any part of it, in source or compiled form, including for training,
+   evaluating or benchmarking machine-learning systems.
+
+2. VIEWING
+
+   If the Owner makes the Software available in a publicly accessible
+   repository, you may view and read it, and the hosting platform may display
+   it and allow it to be forked solely to the extent its terms of service
+   require. Any such fork remains subject to this License, and no right in
+   Section 1 is granted by it.
+
+3. PERMISSIONS
+
+   Requests for permission to use the Software, including commercial and
+   research licenses, should be sent to the Owner through
+   https://github.com/aniketratnakar.
+
+4. CONTRIBUTIONS AND FEEDBACK
+
+   If you submit code, documentation, ideas or other material relating to the
+   Software ("Contributions"), you grant the Owner a perpetual, worldwide,
+   irrevocable, royalty-free, transferable and sublicensable license to use,
+   modify and distribute those Contributions for any purpose, and you confirm
+   that you have the right to grant it. The Owner has no obligation to accept
+   or use any Contribution.
+
+5. NO PATENT OR TRADEMARK RIGHTS
+
+   No license is granted under any patent, trademark, service mark or trade
+   name of the Owner.
+
+6. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. THE SOFTWARE
+   IS A RESEARCH REFERENCE IMPLEMENTATION THAT HAS NOT BEEN INDEPENDENTLY
+   AUDITED.
+
+7. LIMITATION OF LIABILITY
+
+   IN NO EVENT SHALL THE OWNER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+8. TERMINATION
+
+   Any use of the Software outside the scope of Section 2, or of any written
+   permission the Owner has granted, automatically terminates every permission
+   you have under this License.

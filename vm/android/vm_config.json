@@ -1,0 +1,15 @@
+{
+  "_comment": "Android Virtualization Framework config for `/apex/com.android.virt/bin/vm run <this file>`. Field names follow AOSP packages/modules/Virtualization (VmConfig); verify against your AVF version. Paths are inside /data/local/tmp/nocturne for development; production ships them in a signed APEX/APK payload so pvmfw can verify and measure them.",
+  "name": "nocturne-trainer",
+  "kernel": "/data/local/tmp/nocturne/Image",
+  "params": "@cmdline.txt",
+  "disks": [
+    { "image": "/data/local/tmp/nocturne/rootfs.img", "writable": false },
+    { "image": "/data/local/tmp/nocturne/rootfs.hash", "writable": false },
+    { "image": "/data/local/tmp/nocturne/scratch.img", "writable": true }
+  ],
+  "protected": true,
+  "memory_mib": 3072,
+  "cpu_topology": "one_cpu",
+  "platform_version": "~1.0"
+}

@@ -1,0 +1,70 @@
+# Seccomp allowlist for the trainer process (default action: KILL_PROCESS).
+# One syscall per line. The trainer loads it with libseccomp right after its
+# imports, so execve never needs to be allowed.
+# Notably absent: socket families other than AF_VSOCK (enforced by arg filter),
+# execve after start-up, ptrace, bpf, perf_event_open, keyctl, mount, kexec_*.
+read
+write
+readv
+writev
+pread64
+pwrite64
+openat
+close
+fstat
+newfstatat
+statx
+lseek
+mmap
+munmap
+mprotect
+madvise
+brk
+mremap
+futex
+rt_sigaction
+rt_sigprocmask
+rt_sigreturn
+sigaltstack
+clock_gettime
+clock_nanosleep
+nanosleep
+getrandom
+getpid
+gettid
+sched_yield
+sched_getaffinity
+set_robust_list
+rseq
+prlimit64
+exit
+exit_group
+getdents64
+getcwd
+fcntl
+ioctl
+poll
+ppoll
+epoll_create1
+epoll_ctl
+epoll_pwait
+eventfd2
+pipe2
+dup
+dup3
+socket:   arg0 == AF_VSOCK
+connect
+sendto
+recvfrom
+sendmsg
+recvmsg
+shutdown
+clone3:   flags & CLONE_THREAD
+clone:    arg0 & CLONE_THREAD
+unlink
+rename
+renameat2
+fsync
+fdatasync
+ftruncate
+mkdirat

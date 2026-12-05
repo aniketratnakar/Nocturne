@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-Proprietary
+# Copyright (c) 2026 Aniket Ratnakar. All rights reserved.
+#
+# PID 1 inside the trainer guest. The root filesystem is the dm-verity device
+# (read-only, every block hash-checked against the root hash on the kernel
+# command line). Writable state is limited to:
+#   /run      tmpfs (volatile)
+#   /scratch  dm-crypt on the scratch disk, key derived from the DICE sealing
+#             CDI handed over by pvmfw -> survives reboots of *this* signed
+#             trainer only; a different image derives a different key.
+set -eu
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mount -t tmpfs -o nosuid,nodev,noexec,size=64m tmpfs /run
+
+# No IP networking at all: only virtio-vsock exists in this VM.
+for i in /sys/class/net/*; do [ "$(basename "$i")" = lo ] || exit 70; done
+
+# Sealed scratch: 256-bit key from the DICE sealing CDI (label "scratch").
+KEY=$(/usr/libexec/nocturne-sealkey scratch)   # prints hex; never written to disk
+printf '%s' "$KEY" | xxd -r -p | cryptsetup open --type plain --cipher aes-xts-plain64 \
+  --key-size 512 --key-file - /dev/vdc scratch 2>/dev/null \
+  || { echo "sealing failed"; exit 71; }
+[ -e /scratch/.fs ] || mkfs.ext4 -q /dev/mapper/scratch
+mount -o nosuid,nodev,noexec /dev/mapper/scratch /scratch
+touch /scratch/.fs
+
+# Drop to an unprivileged user with no new privileges, then run. The trainer
+# installs /etc/nocturne/trainer.seccomp itself once its imports are loaded, so
+# execve is not in the allowlist. (nocturne.guest_main, the networked guest
+# entry point, is roadmap milestone M2; see docs/ROADMAP.md.)
+exec /usr/bin/setpriv --reuid=nocturne --regid=nocturne --clear-groups --no-new-privs \
+  /usr/bin/python3 -I -m nocturne.guest_main --vsock-cid 2 --vsock-port 7777 --state /scratch \
+  --seccomp /etc/nocturne/trainer.seccomp

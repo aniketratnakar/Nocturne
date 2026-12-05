@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy cryptography pytest
+          sudo apt-get update && sudo apt-get install -y cryptsetup-bin
+      - name: Tests (includes byte-for-byte veritysetup cross-check)
+        run: python -m pytest -q -rs
+      - name: Docs are up to date with the planner
+        run: make plan-check
+      - name: Quick end-to-end simulation
+        run: PYTHONPATH=python python -m nocturne.simulate --quick
+
+  c:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ledger unit tests (ASan + UBSan)
+        run: make -C tee/ledger test CC=${{ matrix.cc }}
+      - name: Type-check TA and host client against GlobalPlatform API stubs
+        run: make typecheck CC=${{ matrix.cc }}
+
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck vm/build_guest_image.sh vm/crosvm/run_trainer_pvm.sh vm/guest/nocturne-init
