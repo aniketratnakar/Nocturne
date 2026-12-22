@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from lunashard import verity as v
+from nocturne import verity as v
 
 
 def rand_blocks(n, seed=0):
