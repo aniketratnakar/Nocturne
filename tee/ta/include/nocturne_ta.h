@@ -39,6 +39,12 @@
  */
 #define NOCT_CMD_STATUS 3
 
+/*
+ * CHARGE result when the privacy budget is exhausted. Same value as
+ * TEE_ERROR_OVERFLOW; the GP client API has no TEEC_ name for it.
+ */
+#define NOCT_RES_BUDGET_EXHAUSTED 0xFFFF300F
+
 #define NOCT_PUBKEY_SIZE 64
 #define NOCT_SIG_SIZE 64
 #define NOCT_HASH_SIZE 32
