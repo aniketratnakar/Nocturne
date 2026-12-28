@@ -304,7 +304,7 @@ static TEE_Result cmd_charge(uint32_t pt, TEE_Param p[4])
 	case NOCT_OK:
 		break;
 	case NOCT_ERR_BUDGET:
-		return TEE_ERROR_OVERFLOW; /* budget exhausted: device must stop contributing */
+		return NOCT_RES_BUDGET_EXHAUSTED; /* budget exhausted: device must stop contributing */
 	case NOCT_ERR_REPLAY:
 		return TEE_ERROR_ACCESS_DENIED;
 	default:

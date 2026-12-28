@@ -145,7 +145,7 @@ int main(int argc, char **argv)
 		    read_file(argv[4], h, sizeof(h)) != NOCT_HASH_SIZE)
 			errx(1, "bad input sizes");
 		r = (TEEC_Result)charge_once(&c, a, b, h, out);
-		if (r == TEEC_ERROR_OVERFLOW)
+		if (r == NOCT_RES_BUDGET_EXHAUSTED)
 			errx(3, "privacy budget exhausted; device must stop contributing");
 		if (r != TEEC_SUCCESS)
 			errx(1, "charge refused: 0x%x", r);

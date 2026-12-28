@@ -27,6 +27,8 @@ The TA signing key in the dev kit defaults to OP-TEE's well-known development ke
 
 Storage defaults to `TEE_STORAGE_PRIVATE_RPMB`. On boards without an eMMC/UFS RPMB partition (and on QEMU), build with `CFLAGS_NOCT=-DNOCT_STORAGE=TEE_STORAGE_PRIVATE_REE`. Rollback protection of the ledger is then lost, so only do this for development.
 
+To run the TA in QEMU end to end, see [tests/qemu](../tests/qemu/README.md).
+
 Provisioning, done once at the factory or enrolment station:
 
 ```bash

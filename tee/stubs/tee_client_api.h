@@ -16,7 +16,6 @@ typedef union { TEEC_TempMemoryReference tmpref; TEEC_Value value; } TEEC_Parame
 typedef struct { uint32_t started; uint32_t paramTypes; TEEC_Parameter params[4]; } TEEC_Operation;
 
 #define TEEC_SUCCESS 0x00000000
-#define TEEC_ERROR_OVERFLOW 0xFFFF300F
 #define TEEC_NONE 0x0
 #define TEEC_VALUE_INPUT 0x1
 #define TEEC_MEMREF_TEMP_INPUT 0x5

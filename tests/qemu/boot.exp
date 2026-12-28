@@ -1,0 +1,28 @@
+#!/usr/bin/expect -f
+# Boot the OP-TEE QEMU guest, install the TA, run guest_test.sh.
+# Called by nocturne.mk, which sets QEMU and QEMU_ARGS.
+set timeout 600
+proc die {msg} { puts "\n!!! $msg"; exit 1 }
+
+spawn sh -c "$::env(QEMU) $::env(QEMU_ARGS)"
+expect {
+	"Kernel panic" { die "kernel panic" }
+	timeout { die "timed out waiting for login" }
+	eof { die "QEMU exited early" }
+	"ogin:"
+}
+send -- "root\r"
+expect { "# " {} timeout { die "no shell prompt" } }
+send -- "mkdir -p /mnt/noct && mount -t 9p -o trans=virtio,version=9p2000.L nocturne /mnt/noct && cp /mnt/noct/*.ta /lib/optee_armtz/ && sh /mnt/noct/guest_test.sh /mnt/noct || echo NOCTURNE-\"RESULT: FAIL (setup or tests)\"\r"
+expect {
+	"NOCTURNE-RESULT: PASS" { set rc 0 }
+	"NOCTURNE-RESULT: FAIL" { set rc 1 }
+	"Kernel panic" { die "kernel panic" }
+	timeout { die "timed out running tests" }
+	eof { die "QEMU exited during tests" }
+}
+expect "# "
+send -- "poweroff\r"
+set timeout 60
+expect eof
+exit $rc

@@ -7,6 +7,8 @@ on:
 permissions:
   contents: read
 
+# This repository uses git's SHA-256 object format. actions/checkout before
+# v6.0.3 always creates a SHA-1 repository and fails with "couldn't find remote ref".
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -14,7 +16,7 @@ jobs:
       matrix:
         python: ["3.10", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -36,7 +38,7 @@ jobs:
       matrix:
         cc: [gcc, clang]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Ledger unit tests (ASan + UBSan)
         run: make -C tee/ledger test CC=${{ matrix.cc }}
       - name: Type-check TA and host client against GlobalPlatform API stubs
@@ -45,6 +47,6 @@ jobs:
   shell:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: shellcheck
         run: shellcheck vm/build_guest_image.sh vm/crosvm/run_trainer_pvm.sh vm/guest/nocturne-init
